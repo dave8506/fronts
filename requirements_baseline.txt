@@ -1,0 +1,13 @@
+cartopy
+lxml
+matplotlib
+numpy
+pandas
+requests
+shapely
+scikit-image
+scikit-learn
+tensorflow
+wandb
+wget
+xarray

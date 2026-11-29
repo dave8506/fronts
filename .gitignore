@@ -130,3 +130,12 @@ dmypy.json
 
 # For PyCharm
 .idea
+
+# Local datasets, downloaded archives, and trained models
+front_labels/
+front_xmls.tar.gz
+fronts_nc/
+grib_data/
+grib_nc/
+tf_data/
+trained_model/

@@ -12,6 +12,7 @@ import pickle
 import numpy as np
 import file_manager as fm
 import os
+from glob import glob
 import custom_losses
 import custom_metrics
 import models
@@ -217,14 +218,14 @@ if __name__ == "__main__":
             raise ValueError(f"--{arg} must be '{incompatible_args_for_model[arg]}' when the model type is {args['model_type']}")
 
     ### Convert keyword argument strings to dictionaries ###
-    loss_args = misc.string_arg_to_dict(args['loss'][1]) if len(args['loss']) > 1 else dict()
-    metric_args = misc.string_arg_to_dict(args['metric'][1]) if len(args['metric']) > 1 else dict()
-    optimizer_args = misc.string_arg_to_dict(args['optimizer'][1]) if len(args['optimizer']) > 1 else dict()
-    activity_regularizer_args = misc.string_arg_to_dict(args['activity_regularizer'][1]) if len(args['activity_regularizer']) > 1 else dict()
-    bias_constraint_args = misc.string_arg_to_dict(args['bias_constraint'][1]) if len(args['bias_constraint']) > 1 else dict()
-    bias_regularizer_args = misc.string_arg_to_dict(args['bias_regularizer'][1]) if len(args['bias_regularizer']) > 1 else dict()
-    kernel_constraint_args = misc.string_arg_to_dict(args['kernel_constraint'][1]) if len(args['kernel_constraint']) > 1 else dict()
-    kernel_regularizer_args = misc.string_arg_to_dict(args['kernel_regularizer'][1]) if len(args['kernel_regularizer']) > 1 else dict()
+    loss_args = misc.string_arg_to_dict(args['loss'][1]) if args['loss'] is not None and len(args['loss']) > 1 else dict()
+    metric_args = misc.string_arg_to_dict(args['metric'][1]) if args['metric'] is not None and len(args['metric']) > 1 else dict()
+    optimizer_args = misc.string_arg_to_dict(args['optimizer'][1]) if args['optimizer'] is not None and len(args['optimizer']) > 1 else dict()
+    activity_regularizer_args = misc.string_arg_to_dict(args['activity_regularizer'][1]) if args['activity_regularizer'] is not None and len(args['activity_regularizer']) > 1 else dict()
+    bias_constraint_args = misc.string_arg_to_dict(args['bias_constraint'][1]) if args['bias_constraint'] is not None and len(args['bias_constraint']) > 1 else dict()
+    bias_regularizer_args = misc.string_arg_to_dict(args['bias_regularizer'][1]) if args['bias_regularizer'] is not None and len(args['bias_regularizer']) > 1 else dict()
+    kernel_constraint_args = misc.string_arg_to_dict(args['kernel_constraint'][1]) if args['kernel_constraint'] is not None and len(args['kernel_constraint']) > 1 else dict()
+    kernel_regularizer_args = misc.string_arg_to_dict(args['kernel_regularizer'][1]) if args['kernel_regularizer'] is not None and len(args['kernel_regularizer']) > 1 else dict()
 
     # learning rate is part of the optimizer
     if args['learning_rate'] is not None:
@@ -281,20 +282,20 @@ if __name__ == "__main__":
 
     if not args['retrain']:
 
-        if args['loss'][0] == 'fractions_skill_score':
+        if args['loss'] is not None and args['loss'][0] == 'fractions_skill_score':
             loss_string = 'fss_loss'
-        elif args['loss'][0] == 'critical_success_index':
+        elif args['loss'] is not None and args['loss'][0] == 'critical_success_index':
             loss_string = 'csi_loss'
-        elif args['loss'][0] == 'brier_skill_score':
+        elif args['loss'] is not None and args['loss'][0] == 'brier_skill_score':
             loss_string = 'bss_loss'
         else:
             loss_string = None
 
-        if args['metric'][0] == 'fractions_skill_score':
+        if args['metric'] is not None and args['metric'][0] == 'fractions_skill_score':
             metric_string = 'fss'
-        elif args['metric'][0] == 'critical_success_index':
+        elif args['metric'] is not None and args['metric'][0] == 'critical_success_index':
             metric_string = 'csi'
-        elif args['metric'][0] == 'brier_skill_score':
+        elif args['metric'] is not None and args['metric'][0] == 'brier_skill_score':
             metric_string = 'bss'
         else:
             metric_string = None
@@ -353,7 +354,8 @@ if __name__ == "__main__":
                     'bias_initializer', 'bias_regularizer', 'kernel_constraint', 'kernel_initializer', 'kernel_regularizer',
                     'first_encoder_connections', 'valid_freq', 'optimizer', 'seed']:
             model_properties[arg] = args[arg]
-        model_properties['activation'] = model_properties['activation'].lower()
+        if model_properties['activation'] is not None:
+            model_properties['activation'] = model_properties['activation'].lower()
 
         # Place local variables into the model properties dictionary
         for arg in ['loss_string', 'loss_args', 'metric_string', 'metric_args', 'image_size', 'training_years',
@@ -369,7 +371,7 @@ if __name__ == "__main__":
         ### Arguments for the function used to build the U-Net ###
         unet_kwargs = {arg: args[arg] for arg in ['pool_size', 'upsample_size', 'levels', 'filter_num', 'kernel_size', 'modules_per_node',
             'activation', 'batch_normalization', 'padding', 'use_bias', 'bias_initializer', 'kernel_initializer', 'first_encoder_connections',
-            'deep_supervision'] if arg in unet_model_args}
+            'deep_supervision'] if arg in unet_model_args and args[arg] is not None}
         unet_kwargs['squeeze_axes'] = squeeze_axes
         unet_kwargs['activity_regularizer'] = getattr(tf.keras.regularizers, args['activity_regularizer'][0])(**activity_regularizer_args) if args['activity_regularizer'][0] is not None else None
         unet_kwargs['bias_constraint'] = getattr(tf.keras.constraints, args['bias_constraint'][0])(**bias_constraint_args) if args['bias_constraint'][0] is not None else None
@@ -397,12 +399,8 @@ if __name__ == "__main__":
     model_filepath = '%s/model_%d/model_%d.h5' % (args['model_dir'], args['model_number'], args['model_number'])  # filepath for the actual model (.h5 file)
     history_filepath = '%s/model_%d/model_%d_history.csv' % (args['model_dir'], args['model_number'], args['model_number'])  # path of the CSV file containing loss and metric statistics
 
-    if train_dataset_properties["domain"] in ["conus", "full"]:
-        train_data_source = "era5"
-    elif train_dataset_properties["domain"] == "global":
-        train_data_source = "gfs"
-    else:
-        train_data_source = train_dataset_properties["domain"]
+    train_data_source = [os.path.basename(d).split('_')[0] for d in glob(f"{args['tf_indirs'][0]}/*_tf") if "fronts" not in d]
+    train_data_source = train_data_source[0] if len(train_data_source) > 0 else "era5"
 
     train_batch_size = args['batch_size'][0]
     valid_batch_size = args['batch_size'][0] if len(args['batch_size']) == 1 else args['batch_size'][1]
@@ -438,12 +436,8 @@ if __name__ == "__main__":
     training_dataset = training_dataset.batch(train_batch_size, drop_remainder=True, num_parallel_calls=args['num_parallel_calls'])
     training_dataset = training_dataset.prefetch(tf.data.AUTOTUNE)
 
-    if valid_dataset_properties["domain"] in ["conus", "full"]:
-        valid_data_source = "era5"
-    elif valid_dataset_properties["domain"] == "global":
-        valid_data_source = "gfs"
-    else:
-        valid_data_source = valid_dataset_properties["domain"]
+    valid_data_source = [os.path.basename(d).split('_')[0] for d in glob(f"{args['tf_indirs'][1]}/*_tf") if "fronts" not in d]
+    valid_data_source = valid_data_source[0] if len(valid_data_source) > 0 else "era5"
 
     ### Validation dataset ###
     try:
@@ -497,7 +491,7 @@ if __name__ == "__main__":
             loss_function = getattr(custom_losses, args['loss'][0])(**loss_args)
             metric_function = getattr(custom_metrics, args['metric'][0])(**metric_args)
             optimizer = getattr(tf.keras.optimizers, args['optimizer'][0])(**optimizer_args)
-            model.compile(loss=loss_function, optimizer=optimizer, metrics=metric_function)
+            model.compile(loss=loss_function, optimizer=optimizer, metrics=[metric_function])
         else:
             model = fm.load_model(args['model_number'], args['model_dir'])
 

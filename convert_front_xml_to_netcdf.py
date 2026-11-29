@@ -101,17 +101,18 @@ if __name__ == "__main__":
             if front_needs_modification or domain_from_model:
                 lons = np.where(lons < 0, lons + 360, lons)  # convert coordinates to a 360 degree system
 
-            x_transform_init, y_transform_init = data_utils.lambert_conformal_to_cartesian(lons, lats, **transform_args)
-
-            # find points outside the model domain
-            points_outside_domain = np.where((x_transform_init < model_x_min) | (x_transform_init > model_x_max) | (y_transform_init < model_y_min) | (y_transform_init > model_y_max))
-
-            if len(points_outside_domain) > 0:  # remove points outside the model domain
-                lons = np.delete(lons, points_outside_domain)
-                lats = np.delete(lats, points_outside_domain)
-
-                if len(lons) < 2:  # do not generate front if there are not at least two points
-                    continue
+            if domain_from_model:
+                x_transform_init, y_transform_init = data_utils.lambert_conformal_to_cartesian(lons, lats, **transform_args)
+    
+                # find points outside the model domain
+                points_outside_domain = np.where((x_transform_init < model_x_min) | (x_transform_init > model_x_max) | (y_transform_init < model_y_min) | (y_transform_init > model_y_max))
+    
+                if len(points_outside_domain) > 0:  # remove points outside the model domain
+                    lons = np.delete(lons, points_outside_domain)
+                    lats = np.delete(lats, points_outside_domain)
+    
+                    if len(lons) < 2:  # do not generate front if there are not at least two points
+                        continue
 
             xs, ys = data_utils.haversine(lons, lats)  # x/y coordinates in kilometers
             xy_linestring = data_utils.geometric(xs, ys)  # convert coordinates to a LineString object

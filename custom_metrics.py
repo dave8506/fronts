@@ -160,7 +160,7 @@ def fractions_skill_score(
         y_pred_density = pool2(y_pred)
 
         if class_weights is None:
-            MSE_n = tf.keras.metrics.mean_squared_error(y_true_density, y_pred_density)
+            MSE_n = tf.reduce_mean(tf.math.square(y_true_density - y_pred_density), axis=-1)
         else:
             relative_class_weights = tf.cast(class_weights / tf.math.reduce_sum(class_weights), tf.float32)
             MSE_n = tf.reduce_mean(tf.math.square(y_true_density - y_pred_density) * relative_class_weights, axis=-1)

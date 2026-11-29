@@ -217,8 +217,8 @@ if __name__ == '__main__':
 
         keep_timestep = np.random.random() <= args['timestep_fraction']  # boolean flag for keeping timesteps without all front types
 
-        ### open front dataset ###
-        front_dataset = xr.open_dataset(fronts_netcdf_files[timestep_no], engine='netcdf4').isel(**isel_kwargs)
+        front_dataset = xr.open_dataset(fronts_netcdf_files[timestep_no], engine='netcdf4')
+        front_dataset = front_dataset.isel(**{k: v for k, v in isel_kwargs.items() if k in front_dataset.dims})
         if args["data_source"] not in ["hrrr", "namnest-conus", "nam-12km"]:
             front_dataset = front_dataset.sel(**sel_kwargs).astype('float16')
             transpose_dims = ("longitude", "latitude")  # spatial dimensions that need to be transposed
