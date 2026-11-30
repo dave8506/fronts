@@ -11,6 +11,7 @@ import argparse
 import itertools
 import numpy as np
 import os
+import shutil
 import pandas as pd
 import pickle
 import tensorflow as tf
@@ -212,6 +213,8 @@ if __name__ == '__main__':
     timesteps_discarded = 0
 
     isel_kwargs = dict(forecast_hour=0) if args['data_source'] != 'era5' else dict()
+    variables_tensors_list = []
+    front_tensors_list = []
 
     for timestep_no in range(num_timesteps):
 
@@ -282,6 +285,7 @@ if __name__ == '__main__':
                 np.random.shuffle(image_order)
 
             images_to_keep = np.random.random(size=len(image_order)) <= args["image_fraction"]
+            normalized_base_array = None
 
             for i, image_start_indices in enumerate(image_order):
 
@@ -303,20 +307,25 @@ if __name__ == '__main__':
 
                 images_kept += 1
 
-                new_variables_dataset = variables_dataset.copy()
-
                 # boolean flags for rotating and flipping images
                 flip_lon = np.random.random() <= args['flip_chance_lon']
                 flip_lat = np.random.random() <= args['flip_chance_lat']
 
-                ### before flipping images, we will apply the necessary changes to the wind components to account for reflections ###
-                if flip_lon and "u" in args["variables"]:
-                    new_variables_dataset["u"] = -new_variables_dataset["u"]  # need to reverse u-wind component if flipping the longitude axis
-                if flip_lat and "v" in args["variables"]:
-                    new_variables_dataset["v"] = -new_variables_dataset["v"]  # need to reverse v-wind component if flipping the latitude axis
+                if not flip_lon and not flip_lat:
+                    if normalized_base_array is None:
+                        normalized_base_array = data_utils.normalize_variables(variables_dataset.copy()).to_array().transpose(*transpose_dims, 'pressure_level', 'variable').values
+                    variables_slice = normalized_base_array[start_index_lon:end_index_lon, start_index_lat:end_index_lat, :, :]
+                else:
+                    new_variables_dataset = variables_dataset.copy()
+                    ### before flipping images, we will apply the necessary changes to the wind components to account for reflections ###
+                    if flip_lon and "u" in args["variables"]:
+                        new_variables_dataset["u"] = -new_variables_dataset["u"]  # need to reverse u-wind component if flipping the longitude axis
+                    if flip_lat and "v" in args["variables"]:
+                        new_variables_dataset["v"] = -new_variables_dataset["v"]  # need to reverse v-wind component if flipping the latitude axis
+                    new_variables_dataset = data_utils.normalize_variables(new_variables_dataset).to_array().transpose(*transpose_dims, 'pressure_level', 'variable')
+                    variables_slice = new_variables_dataset[start_index_lon:end_index_lon, start_index_lat:end_index_lat, :, :].values
 
-                new_variables_dataset = data_utils.normalize_variables(new_variables_dataset).to_array().transpose(*transpose_dims, 'pressure_level', 'variable')
-                variables_tensor = tf.convert_to_tensor(new_variables_dataset[start_index_lon:end_index_lon, start_index_lat:end_index_lat, :, :], dtype=tf.float16)
+                variables_tensor = tf.convert_to_tensor(variables_slice, dtype=tf.float16)
 
                 if flip_lon:
                     variables_tensor = tf.reverse(variables_tensor, axis=[0])  # Reverse values along the longitude dimension
@@ -334,12 +343,8 @@ if __name__ == '__main__':
                     variables_tensor_shape_3d = variables_tensor.shape
                     variables_tensor = tf.reshape(variables_tensor, [variables_tensor_shape_3d[0], variables_tensor_shape_3d[1], variables_tensor_shape_3d[2] * variables_tensor_shape_3d[3]])
 
-                ### add input images to tensorflow dataset ###
-                variables_tensor_for_timestep = tf.data.Dataset.from_tensors(variables_tensor)
-                if 'variables_tensors_for_month' not in locals():
-                    variables_tensors_for_month = variables_tensor_for_timestep
-                else:
-                    variables_tensors_for_month = variables_tensors_for_month.concatenate(variables_tensor_for_timestep)
+                ### add input images to list for flat dataset construction ###
+                variables_tensors_list.append(variables_tensor.numpy())
 
                 front_tensor = tf.convert_to_tensor(front_image, dtype=tf.int32)
 
@@ -355,11 +360,7 @@ if __name__ == '__main__':
                     front_tensor = front_tensor[:, :, 0]
 
                 front_tensor = tf.cast(tf.one_hot(front_tensor, num_front_types), tf.float16)  # One-hot encode the labels
-                front_tensor_for_timestep = tf.data.Dataset.from_tensors(front_tensor)
-                if 'front_tensors_for_month' not in locals():
-                    front_tensors_for_month = front_tensor_for_timestep
-                else:
-                    front_tensors_for_month = front_tensors_for_month.concatenate(front_tensor_for_timestep)
+                front_tensors_list.append(front_tensor.numpy())
 
             timesteps_kept += 1
         else:
@@ -369,13 +370,16 @@ if __name__ == '__main__':
 
     if args['overwrite']:
         if os.path.isdir(tf_dataset_folder_variables):
-            os.rmdir(tf_dataset_folder_variables)
+            shutil.rmtree(tf_dataset_folder_variables)
         if os.path.isdir(tf_dataset_folder_fronts):
-            os.rmdir(tf_dataset_folder_fronts)
+            shutil.rmtree(tf_dataset_folder_fronts)
 
-    try:
-        tf.data.Dataset.save(variables_tensors_for_month, path=tf_dataset_folder_variables)
-        tf.data.Dataset.save(front_tensors_for_month, path=tf_dataset_folder_fronts)
+    if len(variables_tensors_list) > 0:
+        with tf.device('/CPU:0'):
+            variables_tensors_for_month = tf.data.Dataset.from_tensor_slices(np.stack(variables_tensors_list, axis=0))
+            front_tensors_for_month = tf.data.Dataset.from_tensor_slices(np.stack(front_tensors_list, axis=0))
+            tf.data.Dataset.save(variables_tensors_for_month, path=tf_dataset_folder_variables)
+            tf.data.Dataset.save(front_tensors_for_month, path=tf_dataset_folder_fronts)
         print("Tensorflow datasets for %d-%02d saved to %s." % (year, month, args['tf_outdir']))
-    except NameError:
+    else:
         print("No images could be retained with the provided arguments.")
