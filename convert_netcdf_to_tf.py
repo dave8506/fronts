@@ -189,10 +189,13 @@ if __name__ == '__main__':
     # assert that the dates of the files match
     files_match_flag = all(os.path.basename(variables_file).split('_')[1] == os.path.basename(fronts_file).split('_')[1] for variables_file, fronts_file in zip(variables_netcdf_files, fronts_netcdf_files))
 
-    if args["data_source"] in ["conus", "full", "domain"]:
+    if args["domain"] in ["conus", "full", "global"]:
         if args['override_extent'] is None:
-            sel_kwargs = {'longitude': slice(settings.DOMAIN_EXTENTS[args['domain']][0], settings.DOMAIN_EXTENTS[args['domain']][1]),
-                          'latitude': slice(settings.DOMAIN_EXTENTS[args['domain']][3], settings.DOMAIN_EXTENTS[args['domain']][2])}
+            lon_min, lon_max, lat_min, lat_max = settings.DOMAIN_EXTENTS[args['domain']]
+            if args["data_source"] in ["gfs", "gdas"] and lon_max > 359.75:
+                lon_max = 359.75
+            sel_kwargs = {'longitude': slice(lon_min, lon_max),
+                          'latitude': slice(lat_max, lat_min)}
         else:
             sel_kwargs = {'longitude': slice(args['override_extent'][0], args['override_extent'][1]),
                           'latitude': slice(args['override_extent'][3], args['override_extent'][2])}
@@ -223,6 +226,10 @@ if __name__ == '__main__':
         front_dataset = xr.open_dataset(fronts_netcdf_files[timestep_no], engine='netcdf4')
         front_dataset = front_dataset.isel(**{k: v for k, v in isel_kwargs.items() if k in front_dataset.dims})
         if args["data_source"] not in ["hrrr", "namnest-conus", "nam-12km"]:
+            flons = np.where(front_dataset['longitude'].values < 0, front_dataset['longitude'].values + 360.0, front_dataset['longitude'].values)
+            front_dataset = front_dataset.assign_coords(longitude=flons).sortby('longitude')
+            _, unique_lon_idx = np.unique(front_dataset['longitude'].values, return_index=True)
+            front_dataset = front_dataset.isel(longitude=unique_lon_idx)
             front_dataset = front_dataset.sel(**sel_kwargs).astype('float16')
             transpose_dims = ("longitude", "latitude")  # spatial dimensions that need to be transposed
         else:
@@ -251,6 +258,9 @@ if __name__ == '__main__':
             ### Open variables dataset ###
             variables_dataset = xr.open_dataset(variables_netcdf_files[timestep_no], engine='netcdf4')[variables_to_use].sel(pressure_level=args['pressure_levels'], **sel_kwargs).isel(**isel_kwargs).transpose('time', *transpose_dims, 'pressure_level').astype('float16')
             variables_dataset = variables_dataset.isel(time=0).transpose(*transpose_dims, 'pressure_level').astype('float16')
+            if args["data_source"] not in ["hrrr", "namnest-conus", "nam-12km"]:
+                assert np.allclose(front_dataset['longitude'].values, variables_dataset['longitude'].values), "Longitude grids do not match!"
+                assert np.allclose(front_dataset['latitude'].values, variables_dataset['latitude'].values), "Latitude grids do not match!"
 
             ### Reformat the fronts from the previous timestep ###
             if args['add_previous_fronts'] is not None:
