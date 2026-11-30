@@ -369,9 +369,9 @@ if __name__ == "__main__":
         unet_model_args = unet_model.__code__.co_varnames[:unet_model.__code__.co_argcount]  # pull argument names from unet function
 
         ### Arguments for the function used to build the U-Net ###
-        unet_kwargs = {arg: args[arg] for arg in ['pool_size', 'upsample_size', 'levels', 'filter_num', 'kernel_size', 'modules_per_node',
-            'activation', 'batch_normalization', 'padding', 'use_bias', 'bias_initializer', 'kernel_initializer', 'first_encoder_connections',
-            'deep_supervision'] if arg in unet_model_args and args[arg] is not None}
+        unet_kwargs = {arg: args[arg] for arg in ['pool_size', 'upsample_size', 'levels', 'filter_num', 'filter_num_skip',
+            'filter_num_aggregate', 'kernel_size', 'modules_per_node', 'activation', 'batch_normalization', 'padding', 'use_bias',
+            'bias_initializer', 'kernel_initializer', 'first_encoder_connections', 'deep_supervision'] if arg in unet_model_args and args[arg] is not None}
         unet_kwargs['squeeze_axes'] = squeeze_axes
         unet_kwargs['activity_regularizer'] = getattr(tf.keras.regularizers, args['activity_regularizer'][0])(**activity_regularizer_args) if args['activity_regularizer'][0] is not None else None
         unet_kwargs['bias_constraint'] = getattr(tf.keras.constraints, args['bias_constraint'][0])(**bias_constraint_args) if args['bias_constraint'][0] is not None else None

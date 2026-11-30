@@ -23,6 +23,7 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.ticker import FixedLocator
 import numpy as np
 import pandas as pd
+from sklearn.isotonic import IsotonicRegression
 import tensorflow as tf
 import xarray as xr
 
@@ -307,6 +308,32 @@ def compute_neighborhood_stats_and_diagrams(probs_all: np.ndarray, truth_all: np
             ax_csi.plot(best_sr, best_pod, color=col, marker="*", markersize=11)
             ax_rel.plot(thresholds[1:], obs_rel_freq[b], color=col, linewidth=1.5, label=f"{boundaries[b]} km")
 
+        # Out-of-sample isotonic calibration check (fit on odd days, evaluate on even days, 250 km)
+        if n_times >= 4:
+            gt_dil_250 = tf.nn.max_pool2d(gt_4d, ksize=21, strides=1, padding="SAME")[..., 0].numpy()
+            p_np = probs_all[:, :, :, f_idx]
+            odd_mask = np.arange(n_times) % 2 == 1
+            even_mask = ~odd_mask
+            x_fit = p_np[odd_mask].ravel()
+            y_fit = gt_dil_250[odd_mask].ravel()
+            # Subsample background slightly if huge so IsotonicRegression is fast
+            rng_cal = np.random.default_rng(7)
+            if len(x_fit) > 300_000:
+                sub = rng_cal.choice(len(x_fit), size=300_000, replace=False)
+                x_fit, y_fit = x_fit[sub], y_fit[sub]
+            iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
+            iso.fit(x_fit, y_fit)
+            p_cal = iso.predict(p_np[even_mask].ravel())
+            y_eval = gt_dil_250[even_mask].ravel()
+            bins = np.linspace(0.0, 1.0, 21)
+            bin_centers = 0.5 * (bins[:-1] + bins[1:])
+            cal_freq = []
+            for bi_idx in range(len(bins) - 1):
+                m = (p_cal >= bins[bi_idx]) & (p_cal < bins[bi_idx + 1])
+                cal_freq.append(float(y_eval[m].mean()) if m.sum() >= 20 else np.nan)
+            ax_rel.plot(bin_centers, cal_freq, color="black", linestyle="-.", marker="o", markersize=3.5,
+                        linewidth=1.6, label="250 km Isotonic Calibrated (OOS)")
+
         ax_csi.set_xlim(0, 1)
         ax_csi.set_ylim(0, 1)
         ax_csi.set_xlabel("Success Ratio (1 - FAR)")
@@ -379,9 +406,10 @@ def compute_neighborhood_stats_and_diagrams(probs_all: np.ndarray, truth_all: np
     print(f"  Saved {stats_nc}", flush=True)
 
     summary_df = pd.DataFrame(summary_rows)
-    summary_csv = model_dir / f"model_{model_number}" / "statistics" / f"model_{model_number}_summary_metrics.csv"
+    suffix = "" if domain == "full" else f"_{domain}"
+    summary_csv = model_dir / f"model_{model_number}" / "statistics" / f"model_{model_number}_summary_metrics{suffix}.csv"
     summary_df.to_csv(summary_csv, index=False)
-    print("\n=== Summary Peak CSI Metrics (Dec 2022 Validation) ===")
+    print(f"\n=== Summary Peak CSI Metrics ({domain.upper()}, Dec 2022 Validation) ===")
     print(summary_df.to_string(index=False), flush=True)
     return summary_df
 
@@ -485,11 +513,22 @@ def main():
     prob_ds.to_netcdf(prob_nc, mode="w", engine="netcdf4", encoding=encoding)
     print(f"Saved probabilities NetCDF: {prob_nc}", flush=True)
 
-    # Compute neighborhood stats + 4-panel performance diagrams
+    # Compute neighborhood stats + 4-panel performance diagrams (Full domain)
     compute_neighborhood_stats_and_diagrams(
         probs_all, truth_all, lons, lats, times_arr, front_keys,
         model_dir, args.model_number, domain=args.domain_tag
     )
+
+    # Also evaluate strict CONUS-only domain (228..299.75E, 25..56.75N) for paper comparison
+    if args.domain_tag == "full" and lons.min() <= 228.0 and lons.max() >= 299.75:
+        conus_lon_mask = (lons >= 228.0) & (lons <= 299.75)
+        conus_lat_mask = (lats >= 25.0) & (lats <= 56.75)
+        probs_conus = probs_all[:, conus_lat_mask, :, :][:, :, conus_lon_mask, :]
+        truth_conus = truth_all[:, conus_lat_mask, :][:, :, conus_lon_mask]
+        compute_neighborhood_stats_and_diagrams(
+            probs_conus, truth_conus, lons[conus_lon_mask], lats[conus_lat_mask],
+            times_arr, front_keys, model_dir, args.model_number, domain="conus"
+        )
 
 
 if __name__ == "__main__":
