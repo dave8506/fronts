@@ -182,7 +182,8 @@ def compute_neighborhood_stats_and_diagrams(probs_all: np.ndarray, truth_all: np
                                             lons: np.ndarray, lats: np.ndarray,
                                             times: np.ndarray, front_keys: list[str],
                                             model_dir: Path, model_number: int,
-                                            domain: str = "full", n_boot: int = 500):
+                                            domain: str = "full", n_boot: int = 500,
+                                            eval_tag: str = "validation"):
     """Compute 50-250 km neighborhood TP/FP/TN/FN, save NetCDF stats, and plot 4-panel diagrams."""
     n_fronts = len(front_keys)
     n_times, n_lat, n_lon = truth_all.shape
@@ -383,9 +384,9 @@ def compute_neighborhood_stats_and_diagrams(probs_all: np.ndarray, truth_all: np
         ax_map.set_title("d) 250 km Spatial Max CSI Map", fontweight="bold")
 
         fname_pretty = settings.FRONT_NAMES.get(fkey, fkey)
-        fig.suptitle(f"Model {model_number}: {fname_pretty} — Validation Performance (Dec 2022, {n_times} days)",
+        fig.suptitle(f"Model {model_number}: {fname_pretty} — {eval_tag} ({domain.upper()}, {n_times} days)",
                      fontsize=16, fontweight="bold", y=0.98)
-        out_png = model_dir / f"model_{model_number}" / f"performance_{fkey}_validation_{domain}_gfs_f000.png"
+        out_png = model_dir / f"model_{model_number}" / f"performance_{fkey}_{eval_tag}_{domain}_gfs_f000.png"
         plt.savefig(out_png, dpi=220, bbox_inches="tight")
         plt.close(fig)
         print(f"    Saved {out_png}", flush=True)
@@ -400,16 +401,17 @@ def compute_neighborhood_stats_and_diagrams(probs_all: np.ndarray, truth_all: np
         data_vars=stats_vars,
         coords={"time": times, "boundary": boundaries, "threshold": thresholds},
     )
-    stats_nc = model_dir / f"model_{model_number}" / "statistics" / f"model_{model_number}_statistics_{domain}_validation.nc"
+    stats_nc = model_dir / f"model_{model_number}" / "statistics" / f"model_{model_number}_statistics_{domain}_{eval_tag}.nc"
     stats_nc.parent.mkdir(parents=True, exist_ok=True)
     stats_ds.to_netcdf(stats_nc, mode="w", engine="netcdf4")
     print(f"  Saved {stats_nc}", flush=True)
 
     summary_df = pd.DataFrame(summary_rows)
     suffix = "" if domain == "full" else f"_{domain}"
-    summary_csv = model_dir / f"model_{model_number}" / "statistics" / f"model_{model_number}_summary_metrics{suffix}.csv"
+    tag_suffix = "" if eval_tag == "validation" else f"_{eval_tag}"
+    summary_csv = model_dir / f"model_{model_number}" / "statistics" / f"model_{model_number}_summary_metrics{tag_suffix}{suffix}.csv"
     summary_df.to_csv(summary_csv, index=False)
-    print(f"\n=== Summary Peak CSI Metrics ({domain.upper()}, Dec 2022 Validation) ===")
+    print(f"\n=== Summary Peak CSI Metrics ({domain.upper()}, {eval_tag}) ===")
     print(summary_df.to_string(index=False), flush=True)
     return summary_df
 
@@ -425,6 +427,7 @@ def main():
     parser.add_argument("--lon_min", type=float, default=130.0)
     parser.add_argument("--lon_max", type=float, default=359.75)
     parser.add_argument("--domain_tag", type=str, default="full")
+    parser.add_argument("--eval_tag", type=str, default="validation")
     parser.add_argument("--map_days", type=int, nargs="+", default=[1, 10, 20, 23])
     args = parser.parse_args()
 
@@ -516,7 +519,7 @@ def main():
     # Compute neighborhood stats + 4-panel performance diagrams (Full domain)
     compute_neighborhood_stats_and_diagrams(
         probs_all, truth_all, lons, lats, times_arr, front_keys,
-        model_dir, args.model_number, domain=args.domain_tag
+        model_dir, args.model_number, domain=args.domain_tag, eval_tag=args.eval_tag
     )
 
     # Also evaluate strict CONUS-only domain (228..299.75E, 25..56.75N) for paper comparison
@@ -527,7 +530,7 @@ def main():
         truth_conus = truth_all[:, conus_lat_mask, :][:, :, conus_lon_mask]
         compute_neighborhood_stats_and_diagrams(
             probs_conus, truth_conus, lons[conus_lon_mask], lats[conus_lat_mask],
-            times_arr, front_keys, model_dir, args.model_number, domain="conus"
+            times_arr, front_keys, model_dir, args.model_number, domain="conus", eval_tag=args.eval_tag
         )
 
 
