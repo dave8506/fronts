@@ -71,12 +71,14 @@ def critical_success_index(threshold: float = None,
             Tensor containing model predictions.
         """
 
+        y_true = tf.cast(y_true, y_pred.dtype)
+
         if window_size is not None:
             y_pred = tf.nn.max_pool(y_pred, ksize=window_size, strides=1, padding="VALID")
             y_true = tf.nn.max_pool(y_true, ksize=window_size, strides=1, padding="VALID")
 
         if threshold is not None:
-            y_pred = tf.where(y_pred >= threshold, 1, 0)
+            y_pred = tf.where(y_pred >= threshold, 1., 0.)
 
         y_pred_neg = 1 - y_pred
         y_true_neg = 1 - y_true

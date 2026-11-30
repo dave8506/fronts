@@ -529,6 +529,9 @@ def reformat_fronts(fronts, front_types):
     else:
 
         # Select the front types that are being used to pull their class identifiers
+        invalid_codes = [ft for ft in front_types if ft not in front_types_classes]
+        if len(invalid_codes) > 0:
+            raise ValueError(f"Invalid front_types code(s): {invalid_codes}. Valid special codes are ['F_BIN', 'MERGED-F', 'MERGED-F_BIN', 'MERGED-T', 'MERGED-ALL'] or individual codes {list(front_types_classes.keys())}.")
         filtered_front_types = dict(sorted(dict([(i, front_types_classes[i]) for i in front_types_classes if i in set(front_types)]).items(), key=lambda item: item[1]))
         front_types, num_types = list(filtered_front_types.keys()), len(filtered_front_types.keys())
 
