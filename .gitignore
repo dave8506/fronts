@@ -134,11 +134,13 @@ dmypy.json
 # Local datasets, downloaded archives, forecasts, and trained models
 forecasts/
 forecasts_global/
+forecasts_global_v2/
 front_labels/
 front_xmls.tar.gz
 fronts_nc/
 grib_data/
 grib_nc/
 phase2_data/
+phase3_tropical_data/
 tf_data/
 trained_model/
