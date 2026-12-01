@@ -36,6 +36,28 @@ from evaluation.evaluate_gfs_model import resolve_front_keys
 from utils import data_utils
 
 
+def load_phase2_calibration_tiles(phase2_data_dir: str, n_tiles: int = 24, tile_size: int = 128) -> np.ndarray:
+    """Extract representative 128x128x5x18 tiles from Phase 2 float16 `.npy` snapshots for INT8 calibration."""
+    x_files = sorted(glob.glob(os.path.join(phase2_data_dir, "*", "X_*.npy")))
+    if not x_files:
+        raise FileNotFoundError(f"No Phase 2 X_*.npy files found in {phase2_data_dir}")
+    pick_idx = np.linspace(0, len(x_files) - 1, min(6, len(x_files)), dtype=int)
+    tiles = []
+    for idx in pick_idx:
+        arr = np.load(x_files[idx]).astype(np.float32)  # (920, 320, 5, 18)
+        n_lon, n_lat = arr.shape[0], arr.shape[1]
+        for x0 in (64, 320, 540, min(n_lon - tile_size, 760)):
+            y0 = min(n_lat - tile_size, 80)
+            tiles.append(arr[x0:x0 + tile_size, y0:y0 + tile_size, :, :])
+            if len(tiles) >= n_tiles:
+                break
+        if len(tiles) >= n_tiles:
+            break
+    batch = np.stack(tiles[:n_tiles], axis=0)
+    print(f"  Loaded {len(batch)} real Phase 2 calibration tiles from {len(pick_idx)} snapshots: shape={batch.shape}", flush=True)
+    return batch
+
+
 def load_real_calibration_tiles(grib_nc_dir: str, var_order: list[str], pressure_levels: list[str],
                                 norm_params: dict, n_tiles: int = 24, tile_size: int = 128) -> np.ndarray:
     """Extract representative 128x128x5x12 normalized GFS tiles for INT8 static calibration & parity tests."""
@@ -186,6 +208,8 @@ def main():
     parser.add_argument("--model_number", type=int, default=7)
     parser.add_argument("--opset", type=int, default=17)
     parser.add_argument("--grib_nc_dir", type=str, default="grib_nc")
+    parser.add_argument("--phase2_data_dir", type=str, default=None,
+                        help="Optional Phase 2 `.npy` directory for 18-channel model_8 INT8 calibration.")
     parser.add_argument("--cal_tiles", type=int, default=24)
     args = parser.parse_args()
 
@@ -214,9 +238,12 @@ def main():
     export_runtime_metadata_json(props, args.model_number, front_keys, meta_json)
 
     # Load real GFS tiles for calibration & parity verification
-    cal_tiles = load_real_calibration_tiles(
-        args.grib_nc_dir, var_order, pressure_levels, norm_params, n_tiles=args.cal_tiles
-    )
+    if args.phase2_data_dir:
+        cal_tiles = load_phase2_calibration_tiles(args.phase2_data_dir, n_tiles=args.cal_tiles)
+    else:
+        cal_tiles = load_real_calibration_tiles(
+            args.grib_nc_dir, var_order, pressure_levels, norm_params, n_tiles=args.cal_tiles
+        )
     test_tiles = cal_tiles[:4]
 
     # Reference TensorFlow prediction (warmup on exact batch shape + timed steady-state)
