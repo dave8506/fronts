@@ -21,6 +21,7 @@ Pipeline:
 
 import argparse
 import datetime
+import io
 import json
 import math
 import os
@@ -613,6 +614,24 @@ def extract_deterministic_fronts(raw_probs: np.ndarray, cal_probs: np.ndarray,
     return skel_masks, plot_polylines, geojson_features
 
 
+def _write_bytes_atomic(out_path: Path, payload: bytes, retries: int = 5):
+    """Write bytes via a temp file + retry replace to avoid transient WSL2/NTFS DrvFS EINVAL/lock errors."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_name(f".{out_path.name}.{os.getpid()}.tmp")
+    last_exc = None
+    for attempt in range(retries):
+        try:
+            with open(tmp_path, "wb") as f:
+                f.write(payload)
+            os.replace(tmp_path, out_path)
+            return
+        except OSError as exc:
+            last_exc = exc
+            tmp_path.unlink(missing_ok=True)
+            time.sleep(0.4 * (attempt + 1))
+    raise last_exc
+
+
 def plot_operational_forecast_map(cal_probs: np.ndarray, plot_polylines: dict,
                                   mslp_hpa: np.ndarray | None, lons: np.ndarray, lats: np.ndarray,
                                   front_keys: list[str], cycle_dt: datetime.datetime,
@@ -700,9 +719,10 @@ def plot_operational_forecast_map(cal_probs: np.ndarray, plot_polylines: dict,
         f"GFS 0.25° Init: {cycle_dt:%Y-%m-%d %H}Z  |  F{fhr:03d}  |  Valid: {valid_dt:%Y-%m-%d %H}Z  |  {cal_tag}",
         fontsize=11.5, fontweight="bold", pad=10,
     )
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(out_path, dpi=200, bbox_inches="tight")
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png", dpi=200, bbox_inches="tight")
     plt.close(fig)
+    _write_bytes_atomic(out_path, buf.getvalue())
 
 
 def build_forecast_gif(png_paths: list[Path], gif_path: Path, duration_ms: int = 850):
@@ -717,8 +737,10 @@ def build_forecast_gif(png_paths: list[Path], gif_path: Path, duration_ms: int =
     frames = [im if im.size == base_size else im.resize(base_size, Image.Resampling.LANCZOS) for im in frames]
     # Pause slightly longer on the final frame for readability
     durations = [duration_ms] * (len(frames) - 1) + [duration_ms * 2]
+    buf = io.BytesIO()
     frames[0].save(
-        gif_path,
+        buf,
+        format="GIF",
         save_all=True,
         append_images=frames[1:],
         duration=durations,
@@ -727,6 +749,7 @@ def build_forecast_gif(png_paths: list[Path], gif_path: Path, duration_ms: int =
     )
     for im in frames:
         im.close()
+    _write_bytes_atomic(gif_path, buf.getvalue())
     print(f"Saved animated forecast loop: {gif_path}", flush=True)
 
 
@@ -851,8 +874,9 @@ def main():
         )
 
         fhr_geojson_path = geojson_dir / f"gfs_fronts_{cycle_tag}_f{fhr:03d}.geojson"
-        with open(fhr_geojson_path, "w", encoding="utf-8") as gf:
-            json.dump({
+        _write_bytes_atomic(
+            fhr_geojson_path,
+            json.dumps({
                 "type": "FeatureCollection",
                 "metadata": {
                     "model_number": args.model_number,
@@ -864,7 +888,8 @@ def main():
                     "min_front_km": args.min_front_km,
                 },
                 "features": fhr_features,
-            }, gf, separators=(",", ":"))
+            }, separators=(",", ":")).encode("utf-8"),
+        )
         all_geojson_features.extend(fhr_features)
 
         # 6. Render synoptic maps
@@ -921,8 +946,9 @@ def main():
 
     # Save combined GeoJSON
     combined_geojson = run_dir / f"gfs_fronts_{cycle_tag}_all.geojson"
-    with open(combined_geojson, "w", encoding="utf-8") as gf:
-        json.dump({
+    _write_bytes_atomic(
+        combined_geojson,
+        json.dumps({
             "type": "FeatureCollection",
             "metadata": {
                 "model_number": args.model_number,
@@ -933,7 +959,8 @@ def main():
                 "min_front_km": args.min_front_km,
             },
             "features": all_geojson_features,
-        }, gf, separators=(",", ":"))
+        }, separators=(",", ":")).encode("utf-8"),
+    )
     print(f"\nSaved combined GeoJSON ({len(all_geojson_features)} front segments): {combined_geojson}", flush=True)
 
     # Save compressed CF-style NetCDF4 dataset
@@ -956,6 +983,7 @@ def main():
         encoding[f"skeleton_{code}"] = {"zlib": True, "complevel": 4}
 
     out_nc = run_dir / f"gfs_fronts_{cycle_tag}.nc"
+    tmp_nc = out_nc.with_name(f".{out_nc.name}.{os.getpid()}.tmp")
     nc_ds = xr.Dataset(
         data_vars=data_vars,
         coords={
@@ -975,8 +1003,16 @@ def main():
             "min_front_km": float(args.min_front_km),
         },
     )
-    nc_ds.to_netcdf(out_nc, mode="w", engine="netcdf4", encoding=encoding)
+    nc_ds.to_netcdf(tmp_nc, mode="w", engine="netcdf4", encoding=encoding)
     nc_ds.close()
+    for attempt in range(5):
+        try:
+            os.replace(tmp_nc, out_nc)
+            break
+        except OSError:
+            if attempt == 4:
+                raise
+            time.sleep(0.5 * (attempt + 1))
     print(f"Saved compressed NetCDF4 ({out_nc.stat().st_size / 1e6:.1f} MB): {out_nc}", flush=True)
 
     # Assemble animated forecast loop GIFs
@@ -1012,8 +1048,7 @@ def main():
         "steps": per_fhr_stats,
     }
     manifest_path = run_dir / f"run_summary_{cycle_tag}.json"
-    with open(manifest_path, "w", encoding="utf-8") as mf:
-        json.dump(manifest, mf, indent=2)
+    _write_bytes_atomic(manifest_path, json.dumps(manifest, indent=2).encode("utf-8"))
 
     print(f"\n=== Forecast Run Complete in {time.time() - t_start:.1f}s ===", flush=True)
     print(f"Manifest: {manifest_path}", flush=True)
