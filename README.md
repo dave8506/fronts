@@ -341,6 +341,17 @@ default is 250 km).
   - `maps/conus/*.png`, `maps/full/*.png`, and animated forecast loop GIFs (`*_conus.gif`, `*_full.gif`) with 4 hPa MSLP isobars.
   - `run_summary_<YYYYMMDDHH>.json`: machine-readable manifest of runtime, segment counts, and output paths.
 
+* **Phase 1 Global NH+SH & Lightweight Laptop ONNX Forecasting (`export_onnx.py` + `run_global_forecast_v1.py`)**:
+  Export `model_7` (read-only) to optimizer-stripped FP32 (`7.46 MB`), FP16 (`3.79 MB`), and static QDQ INT8 (`2.03 MB`) ONNX runtimes plus a zero-dependency JSON isotonic calibration LUT (`model_7_runtime_meta.json`):
+
+      python export_onnx.py --model_number 7
+
+  Run a full **Global NH+SH (`90°S–90°N, 0°–360°E`)** forecast with circular Prime Meridian wrapping and Coriolis-preserving Southern Hemisphere mirroring on **CPU-only** (zero TensorFlow/GPU required):
+
+      python run_global_forecast_v1.py --domain global --backend onnx --precision int8 --device cpu --cycle latest --forecast_hours 0 24 48
+
+  Outputs are written separately to `forecasts_global/gfs_<YYYYMMDDHH>/` (leaving the existing regional 6-hourly automation in `forecasts/` untouched).
+
 # 5. XAI (coming soon)
 
 # 6. Appendix
