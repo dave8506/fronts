@@ -326,6 +326,21 @@ default is 250 km).
 | *data_source*      | str  | "era5"  | Source of the input variables in the datasets.                                                     |
 | *confidence_level* | int  | 95      | Confidence level expressed as a percentage. Options are: 90, 95, 99                                |
 
+* **Operational Live GFS Front Forecasting (`run_live_forecast.py`)**:
+  Once a model has been trained and evaluated (e.g., `model_7`), fit all-season isotonic probability calibrators and optimal CSI skeleton thresholds:
+
+      python evaluation/fit_isotonic_calibrator.py --model_number 7 --eval_tags 202207 202212
+
+  Then run an end-to-end real-time GFS 0.25° front forecast (automatically fetching only the 26 required GRIB2 records via AWS S3 `.idx` byte-range requests with NOMADS GRIB Filter fallback):
+
+      python run_live_forecast.py --model_number 7 --cycle latest --forecast_hours 0 12 24 36 48 72 96 120
+
+  Outputs written to `forecasts/gfs_<YYYYMMDDHH>/`:
+  - `gfs_fronts_<YYYYMMDDHH>.nc`: compressed NetCDF4 with raw probabilities, isotonic-calibrated probabilities, skeleton masks, and GFS MSLP (`hPa`).
+  - `geojson/gfs_fronts_<YYYYMMDDHH>_f<FFF>.geojson` & `gfs_fronts_<YYYYMMDDHH>_all.geojson`: RFC 7946 antimeridian-safe deterministic front polylines (`CF`, `WF`, `SF`, `OF`) with length, confidence, and styling metadata.
+  - `maps/conus/*.png`, `maps/full/*.png`, and animated forecast loop GIFs (`*_conus.gif`, `*_full.gif`) with 4 hPa MSLP isobars.
+  - `run_summary_<YYYYMMDDHH>.json`: machine-readable manifest of runtime, segment counts, and output paths.
+
 # 5. XAI (coming soon)
 
 # 6. Appendix

@@ -131,7 +131,8 @@ dmypy.json
 # For PyCharm
 .idea
 
-# Local datasets, downloaded archives, and trained models
+# Local datasets, downloaded archives, forecasts, and trained models
+forecasts/
 front_labels/
 front_xmls.tar.gz
 fronts_nc/
