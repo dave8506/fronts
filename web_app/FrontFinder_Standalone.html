@@ -1,0 +1,2670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrontFinder AI — Standalone Double-Click Offline Analyzer</title>
+  <style>
+:root {
+  --bg: #070d19;
+  --panel: #0f172a;
+  --panel-2: #162238;
+  --border: #25344f;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #0ea5e9;
+  --ok: #10b981;
+  --warn: #f59e0b;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px; color: #fff; letter-spacing: 0.5px;
+  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35);
+}
+.brand h1 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.badge-phase {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 2px 6px; border-radius: 999px;
+}
+.subtitle { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.region-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.preset-btn {
+  background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s;
+}
+.preset-btn:hover { color: #fff; border-color: var(--accent); }
+.preset-btn.active { background: rgba(14, 165, 233, 0.22); color: #fff; border-color: var(--accent); }
+
+.status-pills { display: flex; gap: 8px; align-items: center; }
+.pill {
+  font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border); white-space: nowrap;
+}
+.pill-neutral { background: var(--panel-2); color: var(--muted); }
+.pill-gpu { background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+.pill-wasm { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+.pill-ok { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.38); }
+
+.workspace { display: flex; flex: 1; min-height: 0; }
+
+.sidebar {
+  width: 336px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
+  overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 11px;
+}
+.panel {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+}
+.panel-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #93c5fd; margin-bottom: 8px; }
+.panel-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.panel-title-row .panel-title { margin-bottom: 0; }
+.mini-actions { display: flex; gap: 8px; }
+.link-btn { background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 600; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+
+.drop-zone {
+  border: 1.5px dashed #3b5278; border-radius: 9px; padding: 12px 10px; text-align: center;
+  background: rgba(15, 23, 42, 0.65); transition: all 0.15s;
+}
+.drop-zone.drag-over { border-color: var(--accent); background: rgba(14, 165, 233, 0.14); }
+.drop-icon { font-size: 20px; margin-bottom: 4px; }
+.drop-main { font-size: 12.5px; font-weight: 600; color: #f1f5f9; }
+.drop-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+.drop-actions { display: flex; gap: 6px; margin-top: 10px; justify-content: center; }
+
+.btn {
+  border: none; border-radius: 7px; padding: 7px 10px; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; transition: all 0.15s;
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: #2563eb; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-accent { background: linear-gradient(135deg, #0891b2, #0284c7); color: #fff; }
+.btn-accent:hover:not(:disabled) { filter: brightness(1.1); }
+.btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; flex: 1; }
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+
+.option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+.option-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: var(--muted); }
+select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 6px; font-size: 11.5px; outline: none;
+}
+select:focus { border-color: var(--accent); }
+
+.progress-wrap { margin-top: 10px; }
+.progress-wrap.hidden { display: none; }
+.progress-header { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+.progress-bar { height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #06b6d4); transition: width 0.15s ease-out; }
+
+.layer-list { display: flex; flex-direction: column; gap: 5px; }
+.layer-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 6px; border-radius: 6px; background: rgba(15, 23, 42, 0.55); font-size: 12px;
+}
+.layer-left { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.swatch { width: 20px; height: 4px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.layer-count { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.slider-row { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.slider-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+.overlay-checks { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.chk { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.heatmap-row { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+
+.telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.stat { background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 6px; padding: 6px 8px; }
+.stat span { display: block; font-size: 10px; color: var(--muted); }
+.stat strong { display: block; font-size: 12px; color: #f8fafc; margin-top: 1px; font-variant-numeric: tabular-nums; }
+.export-actions { display: flex; gap: 7px; }
+
+.map-stage { position: relative; flex: 1; background: #0a1426; overflow: hidden; cursor: grab; }
+.map-stage:active { cursor: grabbing; }
+#mapCanvas { width: 100%; height: 100%; display: block; }
+
+.map-zoom-controls {
+  position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 5px;
+}
+.map-zoom-controls button {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.88); color: #f8fafc; font-size: 17px; font-weight: 700;
+  cursor: pointer; backdrop-filter: blur(6px);
+}
+.map-zoom-controls button:hover { border-color: var(--accent); color: var(--accent); }
+
+.cursor-hud {
+  position: absolute; bottom: 14px; left: 14px; padding: 7px 12px; border-radius: 8px;
+  background: rgba(15, 23, 42, 0.90); border: 1px solid var(--border);
+  font-size: 11.5px; color: #e2e8f0; backdrop-filter: blur(6px); pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-legend {
+  position: absolute; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 72%;
+  padding: 6px 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.84);
+  border: 1px solid var(--border); backdrop-filter: blur(6px); font-size: 11px; pointer-events: none;
+}
+.leg-item { display: flex; align-items: center; gap: 5px; color: #e2e8f0; }
+
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">FF</div>
+        <div>
+          <h1>FrontFinder AI <span class="badge-phase">Standalone file:// v4</span></h1>
+          <p class="subtitle">Zero-Server Client-Side GRIB2 Decoder · Pure-2D WebGPU/WASM ONNX · 9 Global Boundaries</p>
+        </div>
+      </div>
+
+      <div class="region-presets" role="group" aria-label="Map Region Presets">
+        <button class="preset-btn active" data-preset="global">Global</button>
+        <button class="preset-btn" data-preset="conus">CONUS</button>
+        <button class="preset-btn" data-preset="europe">Europe (0°)</button>
+        <button class="preset-btn" data-preset="tropical">Tropical Belt</button>
+        <button class="preset-btn" data-preset="australia">Australia / SH</button>
+      </div>
+
+      <div class="status-pills">
+        <span id="backendPill" class="pill pill-neutral">Engine: Initializing…</span>
+        <span id="offlinePill" class="pill pill-ok">100% Client-Side</span>
+      </div>
+    </header>
+
+    <!-- Main Split Layout -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <!-- Drag-and-Drop GRIB2 Input -->
+        <section class="panel">
+          <div class="panel-title">1. Load GFS GRIB2 File (Offline)</div>
+          <div id="dropZone" class="drop-zone">
+            <div class="drop-icon">📂</div>
+            <div class="drop-main">Drop any NOAA GFS <code>.grib2</code> file here</div>
+            <div class="drop-sub">Supports 27 MB subsets &amp; full 524 MB GFS (Template 5.0 / 5.2 / 5.3) — stays 100% on your device</div>
+            <input id="fileInput" type="file" accept=".grib2,.grb2,.grb,.bin" hidden />
+            <div class="drop-actions">
+              <button id="browseBtn" class="btn btn-primary" type="button">Browse GRIB2</button>
+              <button id="demoBtn" class="btn btn-accent" type="button">Run Bundled GFS Sample</button>
+            </div>
+          </div>
+
+          <div class="option-grid">
+            <label>
+              <span>Coverage</span>
+              <select id="domainSelect">
+                <option value="global" selected>Global NH + SH (90°S–90°N)</option>
+                <option value="nh">Fast NH + Tropics (36°S–90°N)</option>
+              </select>
+            </label>
+            <label>
+              <span>Inference Backend</span>
+              <select id="backendSelect">
+                <option value="auto" selected>Auto (WebGPU → WASM)</option>
+                <option value="wasm">CPU Only (WASM SIMD)</option>
+              </select>
+            </label>
+            <label>
+              <span>Tile Stride</span>
+              <select id="strideSelect">
+                <option value="96" selected>Fast (s96, 25% overlap)</option>
+                <option value="64">Smooth (s64, 50% overlap)</option>
+              </select>
+            </label>
+            <label>
+              <span>Theme</span>
+              <select id="themeSelect">
+                <option value="dark" selected>Dark Cockpit</option>
+                <option value="light">Light Synoptic Chart</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="progressWrap" class="progress-wrap hidden">
+            <div class="progress-header">
+              <span id="progressText">Ready</span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          </div>
+        </section>
+
+        <!-- 9 Boundary Layers -->
+        <section class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">2. Synoptic &amp; Tropical Boundaries</span>
+            <div class="mini-actions">
+              <button id="allOnBtn" class="link-btn" type="button">All</button>
+              <button id="allOffBtn" class="link-btn" type="button">None</button>
+            </div>
+          </div>
+          <div id="layerList" class="layer-list"></div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Detection Threshold Offset</span>
+              <span id="thrOffsetVal">0.00</span>
+            </div>
+            <input id="thrOffsetSlider" type="range" min="-0.15" max="0.20" step="0.02" value="0.00" />
+          </div>
+        </section>
+
+        <!-- Meteorological Overlays -->
+        <section class="panel">
+          <div class="panel-title">3. Meteorological Overlays</div>
+          <div class="overlay-checks">
+            <label class="chk"><input id="chkIsobars" type="checkbox" checked /> <span>4 hPa MSLP Isobars</span></label>
+            <label class="chk"><input id="chkPwat" type="checkbox" /> <span>PWAT Moisture Shading (mm)</span></label>
+            <label class="chk"><input id="chkBorders" type="checkbox" checked /> <span>Country Borders &amp; Graticule</span></label>
+          </div>
+          <label class="heatmap-row">
+            <span>Calibrated Probability Heatmap</span>
+            <select id="heatmapSelect">
+              <option value="none" selected>None (Clean Lines)</option>
+              <option value="CF">Cold Front (CF)</option>
+              <option value="WF">Warm Front (WF)</option>
+              <option value="SF">Stationary Front (SF)</option>
+              <option value="OF">Occluded Front (OF)</option>
+              <option value="TROF">Surface Trough (TROF)</option>
+              <option value="DL">Dryline (DL)</option>
+              <option value="TT">Tropical Wave (TT)</option>
+              <option value="ITCZ">ITCZ / NETWC</option>
+              <option value="MT">Monsoonal Trough (MT)</option>
+            </select>
+          </label>
+        </section>
+
+        <!-- Telemetry & Export -->
+        <section class="panel">
+          <div class="panel-title">4. Hardware Telemetry &amp; Export</div>
+          <div id="telemetryGrid" class="telemetry-grid">
+            <div class="stat"><span>Cycle / FHR</span><strong id="statCycle">—</strong></div>
+            <div class="stat"><span>GRIB2 Decode</span><strong id="statDecode">—</strong></div>
+            <div class="stat"><span>model_8_lite</span><strong id="statM8">—</strong></div>
+            <div class="stat"><span>model_9_trop</span><strong id="statM9">—</strong></div>
+            <div class="stat"><span>Total Runtime</span><strong id="statTotal">—</strong></div>
+            <div class="stat"><span>Features Found</span><strong id="statCount">—</strong></div>
+          </div>
+          <div class="export-actions">
+            <button id="exportGeoBtn" class="btn btn-secondary" type="button" disabled>Export GeoJSON</button>
+            <button id="exportPngBtn" class="btn btn-secondary" type="button" disabled>Save Map PNG</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Interactive Synoptic Canvas -->
+      <main class="map-stage">
+        <canvas id="mapCanvas"></canvas>
+
+        <!-- Floating Map Controls -->
+        <div class="map-zoom-controls">
+          <button id="zoomInBtn" title="Zoom In" type="button">+</button>
+          <button id="zoomOutBtn" title="Zoom Out" type="button">−</button>
+          <button id="resetViewBtn" title="Reset Global View" type="button">⟲</button>
+        </div>
+
+        <!-- Floating Live Cursor Meteorological Probe -->
+        <div id="cursorHud" class="cursor-hud">
+          Drag to pan · Scroll to zoom · Drop a GFS <code>.grib2</code> file or click <strong>Run Bundled GFS Sample</strong>
+        </div>
+
+        <!-- Floating Map Legend -->
+        <div id="mapLegend" class="map-legend"></div>
+      </main>
+    </div>
+  </div>
+
+  
+  <!-- Classic scripts (zero CORS on file:// when double-clicked from Windows Explorer!) -->
+  <script src="./vendor/ort/ort.all.min.js"></script>
+  <script src="./standalone_assets/ort_jsep_payload.js"></script>
+  <script src="./standalone_assets/models_payload.js"></script>
+  <script>
+(function() {
+"use strict";
+/**
+ * FrontFinder AI — Pure Zero-Dependency Client-Side GRIB2 Decoder (ES Module)
+ *
+ * Decodes real NOAA GFS 0.25° GRIB2 files directly inside the browser (Web Worker or main thread)
+ * with ZERO server, ZERO WASM C-library dependencies, and low-RAM File.slice() scanning
+ * (handles both 27 MB 29-record subsets AND full 524 MB operational GFS GRIB2 files!).
+ *
+ * Supported WMO GRIB2 Data Representation Templates:
+ *   - Template 5.0: Grid Point Data — Simple Packing
+ *   - Template 5.2: Grid Point Data — Complex Packing
+ *   - Template 5.3: Grid Point Data — Complex Packing and Spatial Differencing (1st & 2nd order,
+ *                   used by 100% of operational NOAA GFS 0.25° synoptic & tropical records)
+ */
+
+// Target fields needed for Global 9-Boundary inference (model_8_lite + model_9_trop)
+const REQUIRED_FIELD_SPECS = [
+  // Isobaric 1000, 950, 900, 850 hPa
+  ...([1000, 950, 900, 850].flatMap((lvl) => [
+    { key: `TMP_${lvl}`,  disc: 0, cat: 0, num: 0, lvlType: 100, lvlPa: lvl * 100 },
+    { key: `RH_${lvl}`,   disc: 0, cat: 1, num: 1, lvlType: 100, lvlPa: lvl * 100 },
+    { key: `UGRD_${lvl}`, disc: 0, cat: 2, num: 2, lvlType: 100, lvlPa: lvl * 100 },
+    { key: `VGRD_${lvl}`, disc: 0, cat: 2, num: 3, lvlType: 100, lvlPa: lvl * 100 },
+    { key: `HGT_${lvl}`,  disc: 0, cat: 3, num: 5, lvlType: 100, lvlPa: lvl * 100 },
+  ])),
+  // Surface pressure & 0.995 sigma level
+  { key: "PRES_sfc",    disc: 0, cat: 3, num: 0, lvlType: 1,   lvlPa: 0 },
+  { key: "TMP_sfc",     disc: 0, cat: 0, num: 0, lvlType: 104, lvlSigma: 0.995 },
+  { key: "RH_sfc",      disc: 0, cat: 1, num: 1, lvlType: 104, lvlSigma: 0.995 },
+  { key: "UGRD_sfc",    disc: 0, cat: 2, num: 2, lvlType: 104, lvlSigma: 0.995 },
+  { key: "VGRD_sfc",    disc: 0, cat: 2, num: 3, lvlType: 104, lvlSigma: 0.995 },
+  // MSLP + Tropical PWAT & 700/500 hPa VVEL
+  { key: "PRMSL",       disc: 0, cat: 3, num: 1, lvlType: 101, lvlPa: 0 },
+  { key: "PWAT",        disc: 0, cat: 1, num: 3, lvlType: 200, lvlPa: 0 },
+  { key: "VVEL_700",    disc: 0, cat: 2, num: 8, lvlType: 100, lvlPa: 70000 },
+  { key: "VVEL_500",    disc: 0, cat: 2, num: 8, lvlType: 100, lvlPa: 50000 },
+];
+
+// Fallback surface levels if a custom GRIB2 has 2m T/RH and 10m U/V instead of 0.995 sigma
+const FALLBACK_SURFACE_SPECS = [
+  { key: "TMP_sfc",  disc: 0, cat: 0, num: 0, lvlType: 103, lvlPa: 2 },
+  { key: "RH_sfc",   disc: 0, cat: 1, num: 1, lvlType: 103, lvlPa: 2 },
+  { key: "UGRD_sfc", disc: 0, cat: 2, num: 2, lvlType: 103, lvlPa: 10 },
+  { key: "VGRD_sfc", disc: 0, cat: 2, num: 3, lvlType: 103, lvlPa: 10 },
+];
+
+function readSignedMagInt16(dv, offset) {
+  const raw = dv.getUint16(offset, false);
+  const mag = raw & 0x7fff;
+  return (raw & 0x8000) ? -mag : mag;
+}
+
+function readSignedMagIntN(bytes, offset, nOctets) {
+  if (nOctets === 0) return 0;
+  const first = bytes[offset];
+  const isNeg = (first & 0x80) !== 0;
+  let val = first & 0x7f;
+  for (let i = 1; i < nOctets; i++) {
+    val = val * 256 + bytes[offset + i];
+  }
+  return isNeg ? -val : val;
+}
+
+function readUnsignedIntN(bytes, offset, nOctets) {
+  let val = 0;
+  for (let i = 0; i < nOctets; i++) {
+    val = val * 256 + bytes[offset + i];
+  }
+  return val;
+}
+
+class BitReader {
+  constructor(bytes, byteOffset = 0) {
+    this.bytes = bytes;
+    this.bitPos = byteOffset * 8;
+  }
+
+  readBits(nBits) {
+    if (nBits === 0) return 0;
+    let val = 0;
+    let remaining = nBits;
+    while (remaining > 0) {
+      const byteIdx = this.bitPos >> 3;
+      const bitInByte = this.bitPos & 7;
+      const avail = 8 - bitInByte;
+      const take = remaining < avail ? remaining : avail;
+      const shift = avail - take;
+      const mask = (1 << take) - 1;
+      val = (val * (1 << take)) + ((this.bytes[byteIdx] >> shift) & mask);
+      this.bitPos += take;
+      remaining -= take;
+    }
+    return val;
+  }
+
+  alignByte() {
+    const rem = this.bitPos & 7;
+    if (rem !== 0) {
+      this.bitPos += (8 - rem);
+    }
+  }
+}
+
+function matchSpec(disc, cat, num, lvlType, lvlVal, specs) {
+  for (const s of specs) {
+    if (s.disc !== disc || s.cat !== cat || s.num !== num || s.lvlType !== lvlType) continue;
+    if (s.lvlSigma !== undefined) {
+      if (Math.abs(lvlVal - s.lvlSigma) < 0.01) return s.key;
+    } else if (s.lvlType === 100 || s.lvlType === 103) {
+      if (Math.abs(lvlVal - s.lvlPa) < 1.0) return s.key;
+    } else {
+      return s.key;
+    }
+  }
+  return null;
+}
+
+/**
+ * Unpack a single GRIB2 message buffer (Uint8Array) into grid metadata + Float32Array.
+ */
+function decodeGrib2Message(msgBytes) {
+  const dv = new DataView(msgBytes.buffer, msgBytes.byteOffset, msgBytes.byteLength);
+  const disc = msgBytes[6];
+  const msgLen = Number(dv.getBigUint64(8, false));
+
+  let sPos = 16;
+  let refTime = null;
+  let fhr = 0;
+  let ni = 0, nj = 0, lat1 = 90, lon1 = 0, lat2 = -90, lon2 = 359.75, di = 0.25, dj = 0.25, scanMode = 0;
+  let pcat = -1, pnum = -1, lvlType = -1, lvlVal = 0;
+  let sec5 = null;
+  let bitmapBytes = null;
+  let bitmapInd = 255;
+  let sec7Offset = -1, sec7Len = 0;
+
+  while (sPos < msgLen - 4) {
+    if (msgBytes[sPos] === 0x37 && msgBytes[sPos + 1] === 0x37 && msgBytes[sPos + 2] === 0x37 && msgBytes[sPos + 3] === 0x37) {
+      break;
+    }
+    const sLen = dv.getUint32(sPos, false);
+    const sNum = msgBytes[sPos + 4];
+
+    if (sNum === 1) {
+      const year = dv.getUint16(sPos + 12, false);
+      const month = msgBytes[sPos + 14];
+      const day = msgBytes[sPos + 15];
+      const hour = msgBytes[sPos + 16];
+      const minute = msgBytes[sPos + 17];
+      refTime = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}Z`;
+    } else if (sNum === 3) {
+      const gdt = dv.getUint16(sPos + 12, false);
+      if (gdt === 0) {
+        // Lat/Lon equidistant cylindrical grid (Template 3.0)
+        ni = dv.getUint32(sPos + 30, false);
+        nj = dv.getUint32(sPos + 34, false);
+        lat1 = readSignedMagIntN(msgBytes, sPos + 46, 4) / 1e6;
+        lon1 = readSignedMagIntN(msgBytes, sPos + 50, 4) / 1e6;
+        lat2 = readSignedMagIntN(msgBytes, sPos + 55, 4) / 1e6;
+        lon2 = readSignedMagIntN(msgBytes, sPos + 59, 4) / 1e6;
+        di = dv.getUint32(sPos + 63, false) / 1e6;
+        dj = dv.getUint32(sPos + 67, false) / 1e6;
+        scanMode = msgBytes[sPos + 71];
+      }
+    } else if (sNum === 4) {
+      const pdt = dv.getUint16(sPos + 7, false);
+      pcat = msgBytes[sPos + 9];
+      pnum = msgBytes[sPos + 10];
+      if (pdt === 0 || pdt === 8) {
+        const unit = msgBytes[sPos + 17];
+        const ft = dv.getInt32(sPos + 18, false);
+        fhr = unit === 1 ? ft : (unit === 0 ? Math.round(ft / 60) : ft);
+      }
+      lvlType = msgBytes[sPos + 22];
+      const sf = dv.getInt8(sPos + 23);
+      const sv = dv.getUint32(sPos + 24, false);
+      lvlVal = sv * Math.pow(10, -sf);
+    } else if (sNum === 5) {
+      const nPts = dv.getUint32(sPos + 5, false);
+      const drt = dv.getUint16(sPos + 9, false);
+      const R = dv.getFloat32(sPos + 11, false);
+      const E = readSignedMagInt16(dv, sPos + 15);
+      const D = readSignedMagInt16(dv, sPos + 17);
+      const nBits = msgBytes[sPos + 19];
+      sec5 = { nPts, drt, R, E, D, nBits, offset: sPos };
+      if (drt === 2 || drt === 3) {
+        sec5.missMgmt = msgBytes[sPos + 22];
+        sec5.ng = dv.getUint32(sPos + 31, false);
+        sec5.refGroupWidth = msgBytes[sPos + 35];
+        sec5.bitsGroupWidth = msgBytes[sPos + 36];
+        sec5.refGroupLen = dv.getUint32(sPos + 37, false);
+        sec5.lenInc = msgBytes[sPos + 41];
+        sec5.trueLastLen = dv.getUint32(sPos + 42, false);
+        sec5.bitsScaledGroupLen = msgBytes[sPos + 46];
+      }
+      if (drt === 3) {
+        sec5.orderSpatial = msgBytes[sPos + 47];
+        sec5.extraOctets = msgBytes[sPos + 48];
+      }
+    } else if (sNum === 6) {
+      bitmapInd = msgBytes[sPos + 5];
+      if (bitmapInd === 0) {
+        bitmapBytes = msgBytes.subarray(sPos + 6, sPos + sLen);
+      }
+    } else if (sNum === 7) {
+      sec7Offset = sPos + 5;
+      sec7Len = sLen - 5;
+    }
+
+    sPos += sLen;
+  }
+
+  if (!sec5 || sec7Offset < 0) {
+    throw new Error("Incomplete GRIB2 message (missing Section 5 or 7).");
+  }
+
+  const totalGridPts = ni * nj;
+  const nData = sec5.nPts;
+  const scale2E = Math.pow(2, sec5.E);
+  const scale10D = Math.pow(10, -sec5.D);
+  const R = sec5.R;
+
+  let packedInts = new Int32Array(nData);
+
+  if (sec5.drt === 0) {
+    // Template 5.0: Simple Packing
+    const br = new BitReader(msgBytes, sec7Offset);
+    if (sec5.nBits > 0) {
+      for (let i = 0; i < nData; i++) {
+        packedInts[i] = br.readBits(sec5.nBits);
+      }
+    }
+  } else if (sec5.drt === 2 || sec5.drt === 3) {
+    // Template 5.2 / 5.3: Complex Packing (+ optional 1st/2nd-order Spatial Differencing)
+    let cursor = sec7Offset;
+    let h1 = 0, h2 = 0, hMin = 0;
+    const isSpatial = sec5.drt === 3 && sec5.orderSpatial > 0;
+    if (isSpatial) {
+      const hOct = sec5.extraOctets;
+      h1 = readUnsignedIntN(msgBytes, cursor, hOct);
+      cursor += hOct;
+      if (sec5.orderSpatial === 2) {
+        h2 = readUnsignedIntN(msgBytes, cursor, hOct);
+        cursor += hOct;
+      }
+      hMin = readSignedMagIntN(msgBytes, cursor, hOct);
+      cursor += hOct;
+    }
+
+    const br = new BitReader(msgBytes, cursor);
+    const ng = sec5.ng;
+
+    // 1. Group reference values
+    const groupRefs = new Int32Array(ng);
+    if (sec5.nBits > 0) {
+      for (let g = 0; g < ng; g++) {
+        groupRefs[g] = br.readBits(sec5.nBits);
+      }
+      br.alignByte();
+    }
+
+    // 2. Group widths
+    const groupWidths = new Uint8Array(ng);
+    for (let g = 0; g < ng; g++) {
+      groupWidths[g] = sec5.refGroupWidth + (sec5.bitsGroupWidth > 0 ? br.readBits(sec5.bitsGroupWidth) : 0);
+    }
+    br.alignByte();
+
+    // 3. Group lengths
+    const groupLens = new Int32Array(ng);
+    for (let g = 0; g < ng; g++) {
+      const sc = sec5.bitsScaledGroupLen > 0 ? br.readBits(sec5.bitsScaledGroupLen) : 0;
+      groupLens[g] = sec5.refGroupLen + sec5.lenInc * sc;
+    }
+    if (ng > 0) groupLens[ng - 1] = sec5.trueLastLen;
+    br.alignByte();
+
+    // 4. Packed group values
+    let idx = 0;
+    for (let g = 0; g < ng; g++) {
+      const w = groupWidths[g];
+      const L = groupLens[g];
+      const ref = groupRefs[g];
+      if (w === 0) {
+        for (let j = 0; j < L && idx < nData; j++) {
+          packedInts[idx++] = ref;
+        }
+      } else {
+        for (let j = 0; j < L && idx < nData; j++) {
+          packedInts[idx++] = ref + br.readBits(w);
+        }
+      }
+    }
+
+    // 5. Undo spatial differencing for Template 5.3
+    if (isSpatial && nData > 0) {
+      if (sec5.orderSpatial === 1) {
+        packedInts[0] = h1;
+        let prev = h1;
+        for (let k = 1; k < nData; k++) {
+          prev = prev + packedInts[k] + hMin;
+          packedInts[k] = prev;
+        }
+      } else if (sec5.orderSpatial === 2) {
+        packedInts[0] = h1;
+        if (nData > 1) packedInts[1] = h2;
+        let fPrev2 = h1;
+        let fPrev1 = h2;
+        for (let k = 2; k < nData; k++) {
+          const cur = (2 * fPrev1) - fPrev2 + packedInts[k] + hMin;
+          packedInts[k] = cur;
+          fPrev2 = fPrev1;
+          fPrev1 = cur;
+        }
+      }
+    }
+  } else {
+    throw new Error(`Unsupported GRIB2 Data Representation Template 5.${sec5.drt}.`);
+  }
+
+  // Unscale into Float32Array (applying Section 6 bitmap if present)
+  const values = new Float32Array(totalGridPts);
+  if (bitmapInd === 0 && bitmapBytes) {
+    let diIdx = 0;
+    for (let i = 0; i < totalGridPts; i++) {
+      const bit = (bitmapBytes[i >> 3] >> (7 - (i & 7))) & 1;
+      if (bit) {
+        values[i] = (R + packedInts[diIdx++] * scale2E) * scale10D;
+      } else {
+        values[i] = NaN;
+      }
+    }
+  } else {
+    for (let i = 0; i < totalGridPts; i++) {
+      values[i] = (R + packedInts[i] * scale2E) * scale10D;
+    }
+  }
+
+  // Normalize row ordering to North-to-South (90N -> -90S) if South-to-North scanned
+  const isSouthToNorth = (scanMode & 0x40) !== 0;
+  if (isSouthToNorth && nj > 1) {
+    const flipped = new Float32Array(totalGridPts);
+    for (let r = 0; r < nj; r++) {
+      const srcRow = (nj - 1 - r) * ni;
+      flipped.set(values.subarray(srcRow, srcRow + ni), r * ni);
+    }
+    values.set(flipped);
+    const tmp = lat1; lat1 = lat2; lat2 = tmp;
+  }
+
+  return {
+    disc, cat: pcat, num: pnum, lvlType, lvlVal,
+    ni, nj, lat1, lon1, lat2, lon2, di, dj, scanMode,
+    refTime, fhr, drt: sec5.drt,
+    values,
+  };
+}
+
+/**
+ * Inspect only the lightweight header (~256 bytes) of a GRIB2 message to decide whether to decode it.
+ * Enables streaming a full 524 MB operational GFS GRIB2 file via File.slice() using < 30 MB RAM!
+ */
+function peekGrib2Header(hdrBytes) {
+  const dv = new DataView(hdrBytes.buffer, hdrBytes.byteOffset, hdrBytes.byteLength);
+  const disc = hdrBytes[6];
+  const totalLen = Number(dv.getBigUint64(8, false));
+  let sPos = 16;
+  let pcat = -1, pnum = -1, lvlType = -1, lvlVal = 0;
+  while (sPos + 5 <= hdrBytes.length) {
+    const sLen = dv.getUint32(sPos, false);
+    const sNum = hdrBytes[sPos + 4];
+    if (sNum === 4 && sPos + 28 <= hdrBytes.length) {
+      pcat = hdrBytes[sPos + 9];
+      pnum = hdrBytes[sPos + 10];
+      lvlType = hdrBytes[sPos + 22];
+      const sf = dv.getInt8(sPos + 23);
+      const sv = dv.getUint32(sPos + 24, false);
+      lvlVal = sv * Math.pow(10, -sf);
+      break;
+    }
+    if (sLen === 0 || sPos + sLen > hdrBytes.length) break;
+    sPos += sLen;
+  }
+  return { disc, totalLen, pcat, pnum, lvlType, lvlVal };
+}
+
+/**
+ * Stream-scan a browser `File` (or `Blob` / `ArrayBuffer`) and decode ONLY the 29 GFS records
+ * needed for FrontFinder Global 9-Boundary inference.
+ */
+async function parseGfsGrib2File(fileOrBuffer, onProgress = null) {
+  const isBuffer = fileOrBuffer instanceof ArrayBuffer || ArrayBuffer.isView(fileOrBuffer);
+  const totalBytes = isBuffer ? fileOrBuffer.byteLength : fileOrBuffer.size;
+  const fullU8 = isBuffer
+    ? (fileOrBuffer instanceof ArrayBuffer ? new Uint8Array(fileOrBuffer) : new Uint8Array(fileOrBuffer.buffer, fileOrBuffer.byteOffset, fileOrBuffer.byteLength))
+    : null;
+
+  async function readSlice(offset, length) {
+    const end = Math.min(offset + length, totalBytes);
+    if (fullU8) return fullU8.subarray(offset, end);
+    const ab = await fileOrBuffer.slice(offset, end).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+
+  const fields = {};
+  const fallbacks = {};
+  let meta = null;
+  let pos = 0;
+  let scannedMsgs = 0;
+  let decodedMsgs = 0;
+
+  while (pos + 16 <= totalBytes) {
+    const hdr = await readSlice(pos, 320);
+    if (hdr[0] !== 0x47 || hdr[1] !== 0x52 || hdr[2] !== 0x49 || hdr[3] !== 0x42) {
+      // Search forward for next 'GRIB' magic marker within a 64 KB chunk
+      const scanChunk = await readSlice(pos, 65536);
+      let found = -1;
+      for (let i = 1; i + 3 < scanChunk.length; i++) {
+        if (scanChunk[i] === 0x47 && scanChunk[i + 1] === 0x52 && scanChunk[i + 2] === 0x49 && scanChunk[i + 3] === 0x42) {
+          found = i;
+          break;
+        }
+      }
+      if (found < 0) break;
+      pos += found;
+      continue;
+    }
+
+    const info = peekGrib2Header(hdr);
+    if (info.totalLen < 32 || pos + info.totalLen > totalBytes) break;
+    scannedMsgs++;
+
+    const primaryKey = matchSpec(info.disc, info.pcat, info.pnum, info.lvlType, info.lvlVal, REQUIRED_FIELD_SPECS);
+    const fbKey = primaryKey ? null : matchSpec(info.disc, info.pcat, info.pnum, info.lvlType, info.lvlVal, FALLBACK_SURFACE_SPECS);
+    const targetKey = primaryKey || (fbKey && !fields[fbKey] ? fbKey : null);
+
+    if (targetKey && !fields[targetKey]) {
+      const msgBytes = await readSlice(pos, info.totalLen);
+      const decoded = decodeGrib2Message(msgBytes);
+      if (primaryKey) {
+        fields[primaryKey] = decoded.values;
+      } else {
+        fallbacks[fbKey] = decoded.values;
+      }
+      decodedMsgs++;
+      if (!meta) {
+        meta = {
+          ni: decoded.ni,
+          nj: decoded.nj,
+          lat1: decoded.lat1,
+          lon1: decoded.lon1,
+          lat2: decoded.lat2,
+          lon2: decoded.lon2,
+          di: decoded.di,
+          dj: decoded.dj,
+          refTime: decoded.refTime,
+          fhr: decoded.fhr,
+          drt: decoded.drt,
+        };
+      }
+      if (onProgress) {
+        onProgress({
+          phase: "decode",
+          pct: Math.min(99, Math.round((pos / totalBytes) * 100)),
+          decodedMsgs,
+          scannedMsgs,
+          lastKey: targetKey,
+        });
+      }
+      // Early exit if all 29 primary records have already been decoded!
+      if (Object.keys(fields).length >= REQUIRED_FIELD_SPECS.length) break;
+    }
+
+    pos += info.totalLen;
+  }
+
+  // Merge fallback 2m/10m surface fields if 0.995 sigma wasn't present
+  for (const [k, v] of Object.entries(fallbacks)) {
+    if (!fields[k]) fields[k] = v;
+  }
+
+  return { fields, meta, scannedMsgs, decodedMsgs };
+}
+
+
+/**
+ * FrontFinder AI — Pure-JavaScript Atmospheric Physics Engine (ES Module)
+ *
+ * Bit-for-bit browser port of:
+ *   1. Phase 2/4 16-variable x 5-level thermodynamic + kinematic + baric predictor stack (80 channels)
+ *      with circular longitude derivatives and exact Coriolis-preserving SH mirroring (`lat[::-1]`, `v -> -v`).
+ *   2. Phase 3 16-channel continuous cross-equatorial tropical stack (144 x 720 at 0.5 deg).
+ */
+
+const RD = 287.04;
+const RV = 461.5;
+const CPD = 1005.7;
+const KD = RD / CPD;
+const EPSILON = RD / RV;
+const E_KNOT = 611.2;
+const LV = 2.257e6;
+const EARTH_R = 6371000.0;
+const DEG2RAD = Math.PI / 180.0;
+
+const LEVELS_PA = [0, 100000, 95000, 90000, 85000];
+const LEVEL_KEYS = ["surface", "1000", "950", "900", "850"];
+const VAR_ORDER_LITE = [
+  "T", "Td", "Tv", "theta", "theta_e", "theta_v",
+  "RH", "r", "q", "u", "v", "sp_z",
+  "div", "vort", "lap_z", "grad_td",
+];
+const CLIP_VARS = new Set(["div", "vort", "lap_z", "grad_td"]);
+
+/**
+ * Separable 2D Gaussian filter with circular longitude wrap (x) and nearest-edge latitude clamp (y).
+ */
+function gaussianSmooth2D(src, H, W, sigma) {
+  if (sigma <= 0.1) return new Float32Array(src);
+  const rad = Math.max(1, Math.ceil(sigma * 3.0));
+  const klen = 2 * rad + 1;
+  const kernel = new Float32Array(klen);
+  let sum = 0;
+  const inv2s2 = 1.0 / (2.0 * sigma * sigma);
+  for (let i = -rad; i <= rad; i++) {
+    const v = Math.exp(-i * i * inv2s2);
+    kernel[i + rad] = v;
+    sum += v;
+  }
+  for (let i = 0; i < klen; i++) kernel[i] /= sum;
+
+  // Horizontal pass (circular wrap)
+  const tmp = new Float32Array(H * W);
+  for (let r = 0; r < H; r++) {
+    const rowOff = r * W;
+    for (let c = 0; c < W; c++) {
+      let acc = 0;
+      for (let k = -rad; k <= rad; k++) {
+        let cc = c + k;
+        if (cc < 0) cc += W;
+        else if (cc >= W) cc -= W;
+        acc += src[rowOff + cc] * kernel[k + rad];
+      }
+      tmp[rowOff + c] = acc;
+    }
+  }
+
+  // Vertical pass (nearest clamp)
+  const out = new Float32Array(H * W);
+  for (let r = 0; r < H; r++) {
+    const rowOff = r * W;
+    for (let c = 0; c < W; c++) {
+      let acc = 0;
+      for (let k = -rad; k <= rad; k++) {
+        let rr = r + k;
+        if (rr < 0) rr = 0;
+        else if (rr >= H) rr = H - 1;
+        acc += tmp[rr * W + c] * kernel[k + rad];
+      }
+      out[rowOff + c] = acc;
+    }
+  }
+  return out;
+}
+
+/**
+ * Build normalized 80-channel (lon, lat, 80) Float32Array for `model_8_lite` over a latitude band.
+ *
+ * `rawFields` has 29 Float32Arrays on (nj=721, ni=1440) global 0.25° grid (lat 90 -> -90, lon 0 -> 359.75).
+ * When `mirrorSH === true`, reverses latitude ordering (`latRowIdx` descending -> ascending) AND negates
+ * raw meridional wind (`v -> -v`) BEFORE spatial derivatives and normalization (exact Coriolis equivariance!).
+ *
+ * Channel layout matches Python: `x_16.reshape(nLon, nLat, 80)` => ch = z * 16 + vIdx.
+ */
+function buildModel8LiteBandTensor(rawFields, ni, nj, latRows, mirrorSH, normParams) {
+  const nLat = latRows.length;
+  const nLon = ni;
+  const planeSize = nLat * nLon;
+
+  // Output transposed to (nLon, nLat, 80) to match model_8_lite training axis order (lon, lat, 80)
+  const out = new Float32Array(nLon * nLat * 80);
+
+  // Precompute metric spacings for each row in this band
+  const dxM = new Float64Array(nLat);
+  const dx100 = new Float64Array(nLat);
+  const dyM = 111195.0 * 0.25;
+  const dy100 = dyM / 1e5;
+  for (let r = 0; r < nLat; r++) {
+    const srcRow = latRows[r];
+    const latDeg = 90.0 - srcRow * 0.25;
+    const cosL = Math.max(Math.cos(Math.abs(latDeg) * DEG2RAD), 0.12);
+    dxM[r] = 111195.0 * 0.25 * cosL;
+    dx100[r] = dxM[r] / 1e5;
+  }
+
+  // Reusable level buffers (nLat x nLon)
+  const T = new Float32Array(planeSize);
+  const u = new Float32Array(planeSize);
+  const v = new Float32Array(planeSize);
+  const RH = new Float32Array(planeSize);
+  const P = new Float32Array(planeSize);
+  const spz = new Float32Array(planeSize);
+  const Td = new Float32Array(planeSize);
+  const Tv = new Float32Array(planeSize);
+  const theta = new Float32Array(planeSize);
+  const thetaE = new Float32Array(planeSize);
+  const thetaV = new Float32Array(planeSize);
+  const rMix = new Float32Array(planeSize);
+  const qSpec = new Float32Array(planeSize);
+  const div = new Float32Array(planeSize);
+  const vort = new Float32Array(planeSize);
+  const lapZ = new Float32Array(planeSize);
+  const gradTd = new Float32Array(planeSize);
+
+  const lvlPlanes = [T, Td, Tv, theta, thetaE, thetaV, RH, rMix, qSpec, u, v, spz, div, vort, lapZ, gradTd];
+
+  for (let z = 0; z < 5; z++) {
+    const plKey = LEVEL_KEYS[z];
+    const isSfc = z === 0;
+    const suf = isSfc ? "sfc" : plKey;
+
+    const srcT = rawFields[`TMP_${suf}`];
+    const srcU = rawFields[`UGRD_${suf}`];
+    const srcV = rawFields[`VGRD_${suf}`];
+    const srcRH = rawFields[`RH_${suf}`];
+    const srcSP = isSfc ? rawFields["PRES_sfc"] : null;
+    const srcGH = isSfc ? null : rawFields[`HGT_${plKey}`];
+    const pConst = LEVELS_PA[z];
+    const vSign = mirrorSH ? -1.0 : 1.0;
+
+    // 1. Slice band & compute point-wise thermodynamics
+    for (let r = 0; r < nLat; r++) {
+      const srcOff = latRows[r] * ni;
+      const dstOff = r * nLon;
+      for (let c = 0; c < nLon; c++) {
+        const idx = dstOff + c;
+        const sIdx = srcOff + c;
+        const Tv_K = srcT[sIdx];
+        const rhFrac = Math.min(Math.max(srcRH[sIdx] / 100.0, 0.001), 1.0);
+        const pPa = isSfc ? srcSP[sIdx] : pConst;
+        const zVal = isSfc ? (pPa / 100.0) : (srcGH[sIdx] / 10.0);
+
+        T[idx] = Tv_K;
+        u[idx] = srcU[sIdx];
+        v[idx] = srcV[sIdx] * vSign;
+        RH[idx] = rhFrac;
+        P[idx] = pPa;
+        spz[idx] = zVal;
+
+        const es = E_KNOT * Math.exp((LV / RV) * ((1.0 / 273.15) - (1.0 / Tv_K)));
+        const e = rhFrac * es;
+        const w = (EPSILON * e) / Math.max(pPa - e, 10.0);
+        const q = w / (w + 1.0);
+        qSpec[idx] = q;
+
+        const vapHpa = Math.max(((pPa * q) / (0.622 + 0.378 * q)) / 100.0, 1e-4);
+        const logTerm = Math.log10(vapHpa / 6.116441);
+        const tdK = (240.7263 / ((7.591386 / logTerm) - 1.0)) + 273.15;
+        Td[idx] = isFinite(tdK) ? tdK : Tv_K - 20.0;
+
+        const eTd = E_KNOT * Math.exp((LV / RV) * ((1.0 / 273.15) - (1.0 / Td[idx])));
+        const rKg = (EPSILON * eTd) / Math.max(pPa - eTd, 10.0);
+        Tv[idx] = Tv_K * (1.0 + rKg / EPSILON) / (1.0 + rKg);
+        rMix[idx] = rKg * 1000.0;
+
+        const exner = Math.pow(1e5 / Math.max(pPa, 1000.0), KD);
+        const th = Tv_K * exner;
+        theta[idx] = th;
+        thetaV[idx] = Tv[idx] * exner;
+        const rhTd = Math.max(Math.exp((LV / RV) * (1.0 / Tv_K - 1.0 / Td[idx])), 1e-4);
+        thetaE[idx] = th * Math.pow(rhTd, -rKg * RV / CPD) * Math.exp((LV * rKg) / (CPD * Tv_K));
+      }
+    }
+
+    // 2. Compute circular-longitude spatial kinematics (div, vort, lap_z, grad_td)
+    for (let r = 0; r < nLat; r++) {
+      const rUp = r > 0 ? r - 1 : 0;
+      const rDn = r < nLat - 1 ? r + 1 : nLat - 1;
+      const dySpan = (rUp === r || rDn === r) ? dyM : (2.0 * dyM);
+      const dy100Span = (rUp === r || rDn === r) ? dy100 : (2.0 * dy100);
+      const inv2dx = 1.0 / (2.0 * dxM[r]);
+      const invDx100Sq = 1.0 / (dx100[r] * dx100[r]);
+      const invDy100Sq = 1.0 / (dy100 * dy100);
+      const inv2dx100 = 1.0 / (2.0 * dx100[r]);
+
+      const rowOff = r * nLon;
+      const upOff = rUp * nLon;
+      const dnOff = rDn * nLon;
+
+      for (let c = 0; c < nLon; c++) {
+        const cW = c === 0 ? nLon - 1 : c - 1;
+        const cE = c === nLon - 1 ? 0 : c + 1;
+        const idx = rowOff + c;
+
+        const duDx = (u[rowOff + cE] - u[rowOff + cW]) * inv2dx;
+        const dvDx = (v[rowOff + cE] - v[rowOff + cW]) * inv2dx;
+        // Axis 1 runs North -> South (or Pole -> Equator when SH mirrored), so northward derivative is (up - down) / dySpan
+        const dvDy = (v[upOff + c] - v[dnOff + c]) / dySpan;
+        const duDy = (u[upOff + c] - u[dnOff + c]) / dySpan;
+
+        div[idx] = (duDx + dvDy) * 1e5;
+        vort[idx] = (dvDx - duDy) * 1e5;
+
+        const d2zDx2 = (spz[rowOff + cE] - 2.0 * spz[idx] + spz[rowOff + cW]) * invDx100Sq;
+        const d2zDy2 = (r > 0 && r < nLat - 1)
+          ? (spz[upOff + c] - 2.0 * spz[idx] + spz[dnOff + c]) * invDy100Sq
+          : 0.0;
+        lapZ[idx] = d2zDx2 + d2zDy2;
+
+        const dtdDx = (Td[rowOff + cE] - Td[rowOff + cW]) * inv2dx100;
+        const dtdDy = (Td[upOff + c] - Td[dnOff + c]) / dy100Span;
+        gradTd[idx] = Math.sqrt(dtdDx * dtdDx + dtdDy * dtdDy);
+      }
+    }
+
+    // 3. Normalize & scatter into (nLon, nLat, 80) C-order tensor
+    for (let vIdx = 0; vIdx < 16; vIdx++) {
+      const vname = VAR_ORDER_LITE[vIdx];
+      const bounds = normParams[`${vname}_${plKey}`];
+      const vmax = bounds[0], vmin = bounds[1];
+      const invRange = 1.0 / (vmax - vmin);
+      const doClip = CLIP_VARS.has(vname);
+      const plane = lvlPlanes[vIdx];
+      const ch = z * 16 + vIdx;
+
+      for (let r = 0; r < nLat; r++) {
+        const rowOff = r * nLon;
+        for (let c = 0; c < nLon; c++) {
+          let val = (plane[rowOff + c] - vmin) * invRange;
+          if (!isFinite(val)) val = 0.0;
+          else if (doClip) {
+            if (val < -1.5) val = -1.5;
+            else if (val > 2.5) val = 2.5;
+          }
+          out[(c * nLat + r) * 80 + ch] = val;
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Build normalized 16-channel (144, 720, 16) Float32Array for `model_9_trop` (36.0N to -35.5S, 0.5 deg).
+ * Matches `phase3/tropical_physics.py` bit-for-bit!
+ */
+function buildModel9TropicalTensor(rawFields, ni, nj, tropMeta) {
+  const H = 144, W = 720;
+  const N = H * W;
+
+  const uSfc = new Float32Array(N);
+  const vSfc = new Float32Array(N);
+  const u850 = new Float32Array(N);
+  const v850 = new Float32Array(N);
+  const mslp = new Float32Array(N);
+  const pwat = new Float32Array(N);
+  const w700 = new Float32Array(N);
+  const w500 = new Float32Array(N);
+  const thetaE850 = new Float32Array(N);
+
+  const srcUSfc = rawFields["UGRD_sfc"];
+  const srcVSfc = rawFields["VGRD_sfc"];
+  const srcU850 = rawFields["UGRD_850"];
+  const srcV850 = rawFields["VGRD_850"];
+  const srcT850 = rawFields["TMP_850"];
+  const srcRH850 = rawFields["RH_850"];
+  const srcMSL = rawFields["PRMSL"];
+  const srcPW = rawFields["PWAT"];
+  const srcW700 = rawFields["VVEL_700"];
+  const srcW500 = rawFields["VVEL_500"];
+
+  // Exact 0.5-deg subsample: lat row 216 (36.0N) .. 502 (-35.5S) step 2; lon col 0..1438 step 2
+  for (let r = 0; r < H; r++) {
+    const srcRow = (216 + r * 2) * ni;
+    const dstRow = r * W;
+    for (let c = 0; c < W; c++) {
+      const sIdx = srcRow + c * 2;
+      const dIdx = dstRow + c;
+      uSfc[dIdx] = srcUSfc[sIdx];
+      vSfc[dIdx] = srcVSfc[sIdx];
+      u850[dIdx] = srcU850[sIdx];
+      v850[dIdx] = srcV850[sIdx];
+      mslp[dIdx] = srcMSL ? (srcMSL[sIdx] / 100.0) : 1013.25;
+      pwat[dIdx] = srcPW ? Math.min(Math.max(srcPW[sIdx], 0.0), 100.0) : 35.0;
+      w700[dIdx] = srcW700 ? srcW700[sIdx] : 0.0;
+      w500[dIdx] = srcW500 ? srcW500[sIdx] : 0.0;
+
+      // 850 hPa theta_e matching phase3/tropical_physics.py
+      const T = srcT850[sIdx];
+      const RH = Math.min(Math.max(srcRH850[sIdx], 0.01), 100.0);
+      const Tc = T - 273.15;
+      const es = E_KNOT * Math.exp((17.67 * Tc) / (Tc + 243.5));
+      const e = Math.max((RH / 100.0) * es, 1e-3);
+      const rKg = (EPSILON * e) / Math.max(85000.0 - e, 100.0);
+      const th = T * Math.pow(100000.0 / 85000.0, KD);
+      thetaE850[dIdx] = th * Math.exp((LV * rKg) / (CPD * T));
+    }
+  }
+
+  // Smooth winds (sigma=1.0) & MSLP (sigma=1.5) before spatial derivatives
+  const uSfcS = gaussianSmooth2D(uSfc, H, W, 1.0);
+  const vSfcS = gaussianSmooth2D(vSfc, H, W, 1.0);
+  const u850S = gaussianSmooth2D(u850, H, W, 1.0);
+  const v850S = gaussianSmooth2D(v850, H, W, 1.0);
+  const mslpS = gaussianSmooth2D(mslp, H, W, 1.5);
+
+  const divSfc = new Float32Array(N);
+  const div850 = new Float32Array(N);
+  const vortSfcH = new Float32Array(N);
+  const vort850H = new Float32Array(N);
+  const lapMslp = new Float32Array(N);
+  const duDy850 = new Float32Array(N);
+  const sinLat = new Float32Array(N);
+
+  const dy = EARTH_R * 0.5 * DEG2RAD;
+  const invDySq = 1.0 / (dy * dy);
+
+  for (let r = 0; r < H; r++) {
+    const latDeg = 36.0 - r * 0.5;
+    const latRad = latDeg * DEG2RAD;
+    const sinL = Math.sin(latRad);
+    const hemSign = Math.tanh(latDeg / 3.0);
+    const dx = EARTH_R * Math.max(Math.cos(latRad), 0.1) * 0.5 * DEG2RAD;
+    const inv2dx = 1.0 / (2.0 * dx);
+    const invDxSq = 1.0 / (dx * dx);
+
+    const rUp = r > 0 ? r - 1 : 0;
+    const rDn = r < H - 1 ? r + 1 : H - 1;
+    const dySpan = (r === 0 || r === H - 1) ? dy : (2.0 * dy);
+
+    const rowOff = r * W;
+    const upOff = rUp * W;
+    const dnOff = rDn * W;
+
+    for (let c = 0; c < W; c++) {
+      const cW = c === 0 ? W - 1 : c - 1;
+      const cE = c === W - 1 ? 0 : c + 1;
+      const i = rowOff + c;
+
+      const dusDx = (uSfcS[rowOff + cE] - uSfcS[rowOff + cW]) * inv2dx;
+      const dvsDy = (vSfcS[upOff + c] - vSfcS[dnOff + c]) / dySpan;
+      const dvsDx = (vSfcS[rowOff + cE] - vSfcS[rowOff + cW]) * inv2dx;
+      const dusDy = (uSfcS[upOff + c] - uSfcS[dnOff + c]) / dySpan;
+
+      const du8Dx = (u850S[rowOff + cE] - u850S[rowOff + cW]) * inv2dx;
+      const dv8Dy = (v850S[upOff + c] - v850S[dnOff + c]) / dySpan;
+      const dv8Dx = (v850S[rowOff + cE] - v850S[rowOff + cW]) * inv2dx;
+      const du8Dy = (u850S[upOff + c] - u850S[dnOff + c]) / dySpan;
+
+      divSfc[i] = (dusDx + dvsDy) * 1e5;
+      div850[i] = (du8Dx + dv8Dy) * 1e5;
+      vortSfcH[i] = hemSign * (dvsDx - dusDy) * 1e5;
+      vort850H[i] = hemSign * (dv8Dx - du8Dy) * 1e5;
+      duDy850[i] = (-hemSign * du8Dy) * 1e5;
+
+      const d2x = (mslpS[rowOff + cE] - 2.0 * mslpS[i] + mslpS[rowOff + cW]) * invDxSq;
+      const d2y = (r > 0 && r < H - 1) ? (mslpS[upOff + c] - 2.0 * mslpS[i] + mslpS[dnOff + c]) * invDySq : 0.0;
+      lapMslp[i] = (d2x + d2y) * 1e10;
+      sinLat[i] = sinL;
+    }
+  }
+
+  const chNames = tropMeta.channels;
+  const bounds = tropMeta.norm_bounds;
+  const planes = {
+    u_sfc: uSfc, v_sfc: vSfc, u_850: u850, v_850: v850,
+    div_sfc: divSfc, div_850: div850, vort_sfc_hem: vortSfcH, vort_850_hem: vort850H,
+    mslp, lap_mslp: lapMslp, pwat, vvel_700: w700, vvel_500: w500,
+    theta_e_850: thetaE850, du_dy_850: duDy850, sin_lat: sinLat,
+  };
+
+  const out = new Float32Array(N * 16);
+  for (let ch = 0; ch < 16; ch++) {
+    const name = chNames[ch];
+    const [vmax, vmin] = bounds[name];
+    const invR = 1.0 / (vmax - vmin);
+    const arr = planes[name];
+    for (let i = 0; i < N; i++) {
+      let v = (arr[i] - vmin) * invR;
+      if (v < 0.0) v = 0.0;
+      else if (v > 1.0) v = 1.0;
+      out[i * 16 + ch] = v;
+    }
+  }
+  return out;
+}
+
+
+/**
+ * FrontFinder AI — Pure-JS Front Skeletonizer, Chaikin Smoother, RFC 7946 GeoJSON & MSLP Isobar Extractor
+ */
+const ALL_BOUNDARIES = ["CF", "WF", "SF", "OF", "TROF", "DL", "TT", "ITCZ", "MT"];
+
+const BOUNDARY_STYLE = {
+  CF:   { name: "Cold Front",           color: "#2563EB", dash: [],      width: 2.5, source: "model_8_lite" },
+  WF:   { name: "Warm Front",           color: "#EF4444", dash: [],      width: 2.5, source: "model_8_lite" },
+  SF:   { name: "Stationary Front",     color: "#22C55E", dash: [],      width: 2.4, source: "model_8_lite" },
+  OF:   { name: "Occluded Front",       color: "#A855F7", dash: [],      width: 2.5, source: "model_8_lite" },
+  TROF: { name: "Surface Trough",       color: "#B45309", dash: [7, 4],  width: 1.9, source: "model_8_lite" },
+  DL:   { name: "Dryline",              color: "#F59E0B", dash: [8, 3, 2, 3], width: 2.2, source: "model_8_lite" },
+  TT:   { name: "Tropical Wave / TT",   color: "#FB923C", dash: [6, 4],  width: 2.2, source: "model_8_lite+model_9_trop" },
+  ITCZ: { name: "ITCZ / NETWC",         color: "#06B6D4", dash: [],      width: 3.0, source: "model_9_trop" },
+  MT:   { name: "Monsoonal Trough",     color: "#F43F5E", dash: [10, 4, 2, 4], width: 3.0, source: "model_9_trop" },
+};
+
+const DEFAULT_THRESHOLDS = {
+  CF: 0.24, WF: 0.24, SF: 0.38, OF: 0.24,
+  TROF: 0.65, DL: 0.22, TT: 0.34, ITCZ: 0.62, MT: 0.62,
+};
+
+function haversineKm(lon1, lat1, lon2, lat2) {
+  const rad = Math.PI / 180;
+  const p1 = lat1 * rad, p2 = lat2 * rad;
+  const dp = (lat2 - lat1) * rad;
+  let dl = (lon2 - lon1) * rad;
+  if (dl > Math.PI) dl -= 2 * Math.PI;
+  if (dl < -Math.PI) dl += 2 * Math.PI;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+function polylineLengthKm(pts) {
+  let d = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    d += haversineKm(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+  }
+  return d;
+}
+
+function chaikinSmooth(pts, iters = 2) {
+  if (pts.length < 3) return pts;
+  let cur = pts;
+  for (let it = 0; it < iters; it++) {
+    const nxt = [cur[0]];
+    for (let i = 0; i + 1 < cur.length; i++) {
+      const [x0, y0] = cur[i];
+      let [x1, y1] = cur[i + 1];
+      // Unwrap longitude locally for smooth 0/360 crossing
+      if (x1 - x0 > 180) x1 -= 360;
+      else if (x0 - x1 > 180) x1 += 360;
+      const a0 = ((0.75 * x0 + 0.25 * x1) % 360 + 360) % 360;
+      const a1 = ((0.25 * x0 + 0.75 * x1) % 360 + 360) % 360;
+      nxt.push([a0, 0.75 * y0 + 0.25 * y1]);
+      nxt.push([a1, 0.25 * y0 + 0.75 * y1]);
+    }
+    nxt.push(cur[cur.length - 1]);
+    cur = nxt;
+  }
+  return cur;
+}
+
+/**
+ * Binary 3x3 morphological closing (dilation followed by erosion) with circular longitude wrap.
+ */
+function binaryCloseCirc(mask, H, W) {
+  const dil = new Uint8Array(H * W);
+  for (let r = 0; r < H; r++) {
+    const r0 = Math.max(0, r - 1), r1 = Math.min(H - 1, r + 1);
+    for (let c = 0; c < W; c++) {
+      if (!mask[r * W + c]) continue;
+      for (let rr = r0; rr <= r1; rr++) {
+        const ro = rr * W;
+        const cW = c === 0 ? W - 1 : c - 1;
+        const cE = c === W - 1 ? 0 : c + 1;
+        dil[ro + cW] = 1;
+        dil[ro + c] = 1;
+        dil[ro + cE] = 1;
+      }
+    }
+  }
+  const ero = new Uint8Array(H * W);
+  for (let r = 1; r < H - 1; r++) {
+    for (let c = 0; c < W; c++) {
+      if (!dil[r * W + c]) continue;
+      const cW = c === 0 ? W - 1 : c - 1;
+      const cE = c === W - 1 ? 0 : c + 1;
+      if (
+        dil[(r - 1) * W + cW] && dil[(r - 1) * W + c] && dil[(r - 1) * W + cE] &&
+        dil[r * W + cW] && dil[r * W + cE] &&
+        dil[(r + 1) * W + cW] && dil[(r + 1) * W + c] && dil[(r + 1) * W + cE]
+      ) {
+        ero[r * W + c] = 1;
+      }
+    }
+  }
+  return ero;
+}
+
+/**
+ * Zhang-Suen morphological thinning on a binary (H x W) mask with circular longitude wrap.
+ */
+function zhangSuenThin(maskIn, H, W, maxIter = 16) {
+  const img = new Uint8Array(maskIn);
+  const toDel = [];
+
+  for (let iter = 0; iter < maxIter; iter++) {
+    let changed = false;
+    for (let step = 0; step < 2; step++) {
+      toDel.length = 0;
+      for (let r = 1; r < H - 1; r++) {
+        const ro = r * W;
+        const ru = (r - 1) * W;
+        const rd = (r + 1) * W;
+        for (let c = 0; c < W; c++) {
+          if (!img[ro + c]) continue;
+          const cW = c === 0 ? W - 1 : c - 1;
+          const cE = c === W - 1 ? 0 : c + 1;
+
+          const p2 = img[ru + c];
+          const p3 = img[ru + cE];
+          const p4 = img[ro + cE];
+          const p5 = img[rd + cE];
+          const p6 = img[rd + c];
+          const p7 = img[rd + cW];
+          const p8 = img[ro + cW];
+          const p9 = img[ru + cW];
+
+          const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+          if (B < 2 || B > 6) continue;
+
+          const A =
+            ((p2 === 0 && p3 === 1) ? 1 : 0) +
+            ((p3 === 0 && p4 === 1) ? 1 : 0) +
+            ((p4 === 0 && p5 === 1) ? 1 : 0) +
+            ((p5 === 0 && p6 === 1) ? 1 : 0) +
+            ((p6 === 0 && p7 === 1) ? 1 : 0) +
+            ((p7 === 0 && p8 === 1) ? 1 : 0) +
+            ((p8 === 0 && p9 === 1) ? 1 : 0) +
+            ((p9 === 0 && p2 === 1) ? 1 : 0);
+          if (A !== 1) continue;
+
+          if (step === 0) {
+            if (p2 * p4 * p6 === 0 && p4 * p6 * p8 === 0) toDel.push(ro + c);
+          } else {
+            if (p2 * p4 * p8 === 0 && p2 * p6 * p8 === 0) toDel.push(ro + c);
+          }
+        }
+      }
+      if (toDel.length > 0) {
+        changed = true;
+        for (let i = 0; i < toDel.length; i++) img[toDel[i]] = 0;
+      }
+    }
+    if (!changed) break;
+  }
+  return img;
+}
+
+/**
+ * Trace 8-connected skeleton pixels into ordered polylines (with circular longitude wrap!).
+ */
+function traceSkeleton(skel, H, W) {
+  const nodes = [];
+  const adj = new Map();
+  for (let r = 0; r < H; r++) {
+    const ro = r * W;
+    for (let c = 0; c < W; c++) {
+      if (skel[ro + c]) {
+        const id = ro + c;
+        nodes.push(id);
+        adj.set(id, []);
+      }
+    }
+  }
+  if (nodes.length === 0) return [];
+
+  for (const id of nodes) {
+    const r = Math.floor(id / W);
+    const c = id - r * W;
+    const list = adj.get(id);
+    for (let dr = -1; dr <= 1; dr++) {
+      const rr = r + dr;
+      if (rr < 0 || rr >= H) continue;
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        let cc = c + dc;
+        if (cc < 0) cc = W - 1;
+        else if (cc >= W) cc = 0;
+        const nid = rr * W + cc;
+        if (adj.has(nid)) list.push(nid);
+      }
+    }
+  }
+
+  const visited = new Set();
+  const edgeKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+  const paths = [];
+
+  // Start from endpoints & junctions first
+  for (const start of nodes) {
+    if (adj.get(start).length === 2) continue;
+    for (const nb of adj.get(start)) {
+      const ek = edgeKey(start, nb);
+      if (visited.has(ek)) continue;
+      visited.add(ek);
+      const path = [start, nb];
+      let prev = start, cur = nb;
+      while (adj.get(cur).length === 2) {
+        const nbrs = adj.get(cur);
+        const nxt = nbrs[0] === prev ? nbrs[1] : nbrs[0];
+        const ek2 = edgeKey(cur, nxt);
+        if (visited.has(ek2)) break;
+        visited.add(ek2);
+        path.push(nxt);
+        prev = cur;
+        cur = nxt;
+      }
+      paths.push(path);
+    }
+  }
+
+  // Remaining closed loops
+  for (const start of nodes) {
+    for (const nb of adj.get(start)) {
+      const ek = edgeKey(start, nb);
+      if (visited.has(ek)) continue;
+      visited.add(ek);
+      const path = [start, nb];
+      let prev = start, cur = nb;
+      while (true) {
+        const cands = adj.get(cur).filter((x) => x !== prev);
+        if (cands.length === 0) break;
+        const nxt = cands[0];
+        const ek2 = edgeKey(cur, nxt);
+        if (visited.has(ek2)) break;
+        visited.add(ek2);
+        path.push(nxt);
+        prev = cur;
+        cur = nxt;
+      }
+      paths.push(path);
+    }
+  }
+
+  return paths;
+}
+
+/**
+ * Vectorize all 9 boundary probability grids (on 0.5-deg display grid: 361 x 720 for ultra-fast interactive re-thresholding!)
+ * into smoothed polylines + RFC 7946 GeoJSON FeatureCollection.
+ */
+function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart, dLat, dLon, thresholds, metaInfo) {
+  const polylines = {};
+  const features = [];
+
+  for (const code of ALL_BOUNDARIES) {
+    polylines[code] = [];
+    const rawP = rawProbMaps[code];
+    const calP = calProbMaps[code];
+    if (!rawP) continue;
+
+    const thr = thresholds[code] ?? DEFAULT_THRESHOLDS[code];
+    const sigma = (code === "ITCZ" || code === "MT") ? 1.2 : 0.8;
+    const sm = gaussianSmooth2D(rawP, H, W, sigma);
+
+    const mask = new Uint8Array(H * W);
+    let any = false;
+    for (let i = 0; i < sm.length; i++) {
+      if (sm[i] >= thr) {
+        mask[i] = 1;
+        any = true;
+      }
+    }
+    if (!any) continue;
+
+    const closed = binaryCloseCirc(mask, H, W);
+    const skel = zhangSuenThin(closed, H, W);
+    const paths = traceSkeleton(skel, H, W);
+
+    const minKm = (code === "ITCZ" || code === "MT") ? 360 : (code === "DL" || code === "TT" ? 200 : 240);
+    const st = BOUNDARY_STYLE[code];
+
+    for (const p of paths) {
+      if (p.length < 3) continue;
+      const pts360 = [];
+      let maxCal = 0, sumCal = 0;
+      for (const id of p) {
+        const r = Math.floor(id / W);
+        const c = id - r * W;
+        const lon = c * dLon;
+        const lat = latStart - r * dLat;
+        pts360.push([lon, lat]);
+        const cp = calP ? calP[id] : rawP[id];
+        if (cp > maxCal) maxCal = cp;
+        sumCal += cp;
+      }
+      const lenKm = polylineLengthKm(pts360);
+      if (lenKm < minKm) continue;
+
+      const smoothed = chaikinSmooth(pts360, 2);
+      polylines[code].push(smoothed);
+
+      // Split into RFC 7946 [-180, 180] antimeridian-safe GeoJSON segments
+      const rfcSegs = splitAntimeridianRFC7946(smoothed);
+      for (const seg of rfcSegs) {
+        features.push({
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: seg },
+          properties: {
+            boundary_code: code,
+            boundary_name: st.name,
+            source_model: st.source,
+            stroke: st.color,
+            length_km: Math.round(lenKm),
+            max_prob_cal: Number(maxCal.toFixed(3)),
+            mean_prob_cal: Number((sumCal / p.length).toFixed(3)),
+            init_time_utc: metaInfo?.refTime || "",
+            forecast_hour: metaInfo?.fhr ?? 0,
+          },
+        });
+      }
+    }
+  }
+
+  return {
+    polylines,
+    geojson: {
+      type: "FeatureCollection",
+      metadata: {
+        generator: "FrontFinder AI Offline Browser PWA (model_8_lite + model_9_trop)",
+        init_time_utc: metaInfo?.refTime || "",
+        forecast_hour: metaInfo?.fhr ?? 0,
+        boundary_classes: ALL_BOUNDARIES,
+      },
+      features,
+    },
+  };
+}
+
+function splitAntimeridianRFC7946(pts360) {
+  const segs = [];
+  let cur = [];
+  const to180 = (lon) => (lon > 180 ? lon - 360 : lon);
+  for (let i = 0; i < pts360.length; i++) {
+    const [lon360, lat] = pts360[i];
+    const lon180 = to180(lon360);
+    if (i > 0) {
+      const prev180 = to180(pts360[i - 1][0]);
+      if (Math.abs(lon180 - prev180) > 180) {
+        if (cur.length >= 2) segs.push(cur);
+        cur = [];
+      }
+    }
+    cur.push([Number(lon180.toFixed(3)), Number(lat.toFixed(3))]);
+  }
+  if (cur.length >= 2) segs.push(cur);
+  return segs;
+}
+
+/**
+ * Lightweight Marching Squares 4 hPa MSLP isobar segment extractor on (H x W) 1.0-deg smoothed MSLP grid.
+ */
+function extractIsobarSegments(mslpGrid, H, W, latStart = 90, dLat = 1.0, dLon = 1.0, stepHpa = 4) {
+  const sm = gaussianSmooth2D(mslpGrid, H, W, 1.4);
+  const levels = [];
+  for (let lv = 960; lv <= 1048; lv += stepHpa) levels.push(lv);
+
+  const out = [];
+  for (const lv of levels) {
+    const segs = [];
+    for (let r = 0; r < H - 1; r++) {
+      const lat0 = latStart - r * dLat;
+      const lat1 = latStart - (r + 1) * dLat;
+      const ro0 = r * W, ro1 = (r + 1) * W;
+      for (let c = 0; c < W; c++) {
+        const c1 = (c + 1) % W;
+        const v00 = sm[ro0 + c], v10 = sm[ro0 + c1];
+        const v01 = sm[ro1 + c], v11 = sm[ro1 + c1];
+
+        let idx = 0;
+        if (v00 >= lv) idx |= 1;
+        if (v10 >= lv) idx |= 2;
+        if (v11 >= lv) idx |= 4;
+        if (v01 >= lv) idx |= 8;
+        if (idx === 0 || idx === 15) continue;
+
+        const lon0 = c * dLon;
+        const lon1 = lon0 + dLon;
+        const interp = (a, b) => Math.abs(b - a) < 1e-6 ? 0.5 : (lv - a) / (b - a);
+
+        const top = () => [lon0 + interp(v00, v10) * dLon, lat0];
+        const right = () => [lon1, lat0 - interp(v10, v11) * dLat];
+        const bot = () => [lon0 + interp(v01, v11) * dLon, lat1];
+        const left = () => [lon0, lat0 - interp(v00, v01) * dLat];
+
+        const addSeg = (pA, pB) => segs.push([pA[0], pA[1], pB[0], pB[1]]);
+        switch (idx) {
+          case 1: case 14: addSeg(top(), left()); break;
+          case 2: case 13: addSeg(top(), right()); break;
+          case 3: case 12: addSeg(left(), right()); break;
+          case 4: case 11: addSeg(right(), bot()); break;
+          case 5: addSeg(top(), right()); addSeg(left(), bot()); break;
+          case 6: case 9: addSeg(top(), bot()); break;
+          case 7: case 8: addSeg(left(), bot()); break;
+          case 10: addSeg(top(), left()); addSeg(right(), bot()); break;
+        }
+      }
+    }
+    if (segs.length > 0) out.push({ level: lv, segs });
+  }
+  return out;
+}
+
+
+
+// ============================================================================
+// Standalone file:// In-Page ONNX Runtime Engine (Zero Server, Zero CORS!)
+// ============================================================================
+function b64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function loadClassicScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[data-lazy="${src}"]`);
+    if (existing) { resolve(); return; }
+    const s = document.createElement("script");
+    s.src = src;
+    s.dataset.lazy = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Could not load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+const yieldUI = () => new Promise((r) => setTimeout(r, 0));
+
+const StandaloneEngine = {
+  ortReady: false,
+  m8Session: null,
+  m9Session: null,
+  activeBackend: "initializing",
+  activePrecision: "fp16",
+  m8Meta: null,
+  m9Meta: null,
+  ortWasmUrl: null,
+  ortMjsUrl: null,
+
+  async ensureOrt() {
+    if (this.ortReady) return;
+    if (!window.ort) throw new Error("onnxruntime-web failed to load from ./vendor/ort/ort.all.min.js");
+    const ort = window.ort;
+    // Configure single-threaded SIMD + same-origin in-memory Blob URLs for both MJS & WASM (100% file:// safe!)
+    const mjsBlob = new Blob([window.__FF_ORT_MJS], { type: "text/javascript" });
+    this.ortMjsUrl = URL.createObjectURL(mjsBlob);
+    const wasmBytes = b64ToUint8Array(window.__FF_ORT_WASM_B64);
+    const wasmBlob = new Blob([wasmBytes], { type: "application/wasm" });
+    this.ortWasmUrl = URL.createObjectURL(wasmBlob);
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.simd = true;
+    ort.env.wasm.proxy = false;
+    ort.env.wasm.wasmPaths = { mjs: this.ortMjsUrl, wasm: this.ortWasmUrl };
+    this.m8Meta = window.__FF_M8_META;
+    this.m9Meta = window.__FF_M9_META;
+    this.ortReady = true;
+  },
+
+  async createSession(modelBytes, preferredBackend) {
+    const ort = window.ort;
+    const hasWebGPU = preferredBackend !== "wasm" && typeof navigator !== "undefined" && !!navigator.gpu && window.isSecureContext;
+    const providers = hasWebGPU ? ["webgpu", "wasm"] : ["wasm"];
+    let lastErr = null;
+    for (const ep of providers) {
+      try {
+        const sess = await ort.InferenceSession.create(modelBytes, {
+          executionProviders: [ep],
+          graphOptimizationLevel: "all",
+        });
+        return { sess, provider: ep };
+      } catch (e) {
+        lastErr = e;
+        console.warn(`[Standalone] Provider ${ep} failed, trying fallback:`, e?.message || e);
+      }
+    }
+    throw lastErr || new Error("Failed to initialize ONNX Runtime session");
+  },
+
+  async init(preferredBackend = "auto", onProgress = null) {
+    await this.ensureOrt();
+    const hasWebGPU = preferredBackend !== "wasm" && typeof navigator !== "undefined" && !!navigator.gpu && window.isSecureContext;
+    const wantWasmOnly = !hasWebGPU;
+    if (this.m8Session && this.m9Session && ((wantWasmOnly && this.activeBackend === "wasm") || (!wantWasmOnly && this.activeBackend === "webgpu"))) {
+      return { backend: this.activeBackend, precision: this.activePrecision };
+    }
+    if (onProgress) onProgress(4, "Initializing offline ONNX Runtime (zero-server file:// mode)...");
+    await yieldUI();
+
+    let m8Bytes, m9Bytes, prec = "fp16";
+    if (wantWasmOnly) {
+      try {
+        await loadClassicScriptOnce("./standalone_assets/models_fp32_payload.js");
+        if (window.__FF_M8_FP32_B64 && window.__FF_M9_FP32_B64) {
+          m8Bytes = b64ToUint8Array(window.__FF_M8_FP32_B64);
+          m9Bytes = b64ToUint8Array(window.__FF_M9_FP32_B64);
+          prec = "fp32";
+        }
+      } catch (_) {}
+    }
+    if (!m8Bytes) {
+      m8Bytes = b64ToUint8Array(window.__FF_M8_FP16_B64);
+      m9Bytes = b64ToUint8Array(window.__FF_M9_FP16_B64);
+      prec = "fp16";
+    }
+
+    const s8 = await this.createSession(m8Bytes, preferredBackend);
+    const s9 = await this.createSession(m9Bytes, preferredBackend);
+    this.m8Session = s8.sess;
+    this.m9Session = s9.sess;
+    this.activeBackend = s8.provider;
+    this.activePrecision = prec;
+    return { backend: this.activeBackend, precision: this.activePrecision };
+  },
+
+  interpLUT(val, xs, ys) {
+    const n = xs.length;
+    if (val <= xs[0]) return ys[0];
+    if (val >= xs[n - 1]) return ys[n - 1];
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid] <= val) lo = mid;
+      else hi = mid;
+    }
+    const t = (val - xs[lo]) / Math.max(xs[hi] - xs[lo], 1e-9);
+    return ys[lo] + t * (ys[hi] - ys[lo]);
+  },
+
+  makeHanning1D(n, floor = 0.05) {
+    const w = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      w[i] = Math.max(0.5 * (1.0 - Math.cos((2.0 * Math.PI * i) / (n - 1))), floor);
+    }
+    return w;
+  },
+
+  async inferM8Band(bandTensor, nLon, nLat, stride, onTile) {
+    const ort = window.ort;
+    const TS = 128, CH = 80, PAD = 64, workLon = nLon + 2 * PAD;
+    const lonStarts = [];
+    for (let x = 0; x <= workLon - TS; x += stride) lonStarts.push(x);
+    if (lonStarts[lonStarts.length - 1] + TS < workLon) lonStarts.push(workLon - TS);
+    const latStarts = [];
+    for (let y = 0; y <= nLat - TS; y += stride) latStarts.push(y);
+    if (latStarts[latStarts.length - 1] + TS < nLat) latStarts.push(nLat - TS);
+
+    const win1 = this.makeHanning1D(TS, 0.05);
+    const win2 = new Float32Array(TS * TS);
+    for (let x = 0; x < TS; x++) for (let y = 0; y < TS; y++) win2[x * TS + y] = win1[x] * win1[y];
+
+    const probSum = new Float32Array(workLon * nLat * 7);
+    const wSum = new Float32Array(workLon * nLat);
+    const tileBuf = new Float32Array(TS * TS * CH);
+    const inName = this.m8Meta.input_name;
+    const outName = this.m8Meta.output_name;
+    const totalTiles = lonStarts.length * latStarts.length;
+    let done = 0;
+
+    for (const x0 of lonStarts) {
+      for (const y0 of latStarts) {
+        for (let dx = 0; dx < TS; dx++) {
+          let srcLon = (x0 + dx - PAD) % nLon;
+          if (srcLon < 0) srcLon += nLon;
+          const srcBase = (srcLon * nLat + y0) * CH;
+          tileBuf.set(bandTensor.subarray(srcBase, srcBase + TS * CH), dx * TS * CH);
+        }
+        const tensor = new ort.Tensor("float32", tileBuf, [1, TS, TS, CH]);
+        const res = await this.m8Session.run({ [inName]: tensor });
+        const pred = res[outName].data;
+        tensor.dispose?.();
+        res[outName].dispose?.();
+
+        for (let dx = 0; dx < TS; dx++) {
+          const wx = x0 + dx;
+          for (let dy = 0; dy < TS; dy++) {
+            const wy = y0 + dy;
+            const w = win2[dx * TS + dy];
+            const pOff = (dx * TS + dy) * 8;
+            const dstPx = wx * nLat + wy;
+            wSum[dstPx] += w;
+            const dstCh = dstPx * 7;
+            for (let k = 0; k < 7; k++) probSum[dstCh + k] += pred[pOff + k + 1] * w;
+          }
+        }
+        done++;
+        if (onTile) onTile(done, totalTiles);
+        if (done % 4 === 0) await yieldUI();
+      }
+    }
+
+    const out = new Float32Array(nLat * nLon * 7);
+    for (let c = 0; c < nLon; c++) {
+      const wc = c + PAD;
+      for (let r = 0; r < nLat; r++) {
+        const sPx = wc * nLat + r;
+        const invW = 1.0 / Math.max(wSum[sPx], 1e-6);
+        const sCh = sPx * 7;
+        const dCh = (r * nLon + c) * 7;
+        for (let k = 0; k < 7; k++) out[dCh + k] = probSum[sCh + k] * invW;
+      }
+    }
+    return out;
+  },
+
+  async inferM9Trop(tropTensor) {
+    const ort = window.ort;
+    const H = 144, W = 720, TW = 144, STRIDE = 72, CH = 16;
+    const starts = [];
+    for (let c0 = 0; c0 < W; c0 += STRIDE) starts.push(c0);
+    const w1d = this.makeHanning1D(TW, 0.1);
+    const accum = new Float32Array(H * W * 3);
+    const wSum = new Float32Array(W);
+    const tileBuf = new Float32Array(H * TW * CH);
+    const inName = this.m9Meta.input_name;
+    const outName = this.m9Meta.output_name;
+
+    for (const c0 of starts) {
+      for (let r = 0; r < H; r++) {
+        const dstRow = r * TW * CH, srcRow = r * W * CH;
+        for (let dc = 0; dc < TW; dc++) {
+          const sc = (c0 + dc) % W;
+          const sOff = srcRow + sc * CH, dOff = dstRow + dc * CH;
+          for (let k = 0; k < CH; k++) tileBuf[dOff + k] = tropTensor[sOff + k];
+        }
+      }
+      const tensor = new ort.Tensor("float32", tileBuf, [1, H, TW, CH]);
+      const res = await this.m9Session.run({ [inName]: tensor });
+      const pred = res[outName].data;
+      tensor.dispose?.();
+      res[outName].dispose?.();
+
+      for (let dc = 0; dc < TW; dc++) {
+        const sc = (c0 + dc) % W;
+        const w = w1d[dc];
+        wSum[sc] += w;
+        for (let r = 0; r < H; r++) {
+          const pOff = (r * TW + dc) * 4;
+          const dOff = (r * W + sc) * 3;
+          accum[dOff]     += pred[pOff + 1] * w;
+          accum[dOff + 1] += pred[pOff + 2] * w;
+          accum[dOff + 2] += pred[pOff + 3] * w;
+        }
+      }
+      await yieldUI();
+    }
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        const invW = 1.0 / Math.max(wSum[c], 1e-6);
+        const off = (r * W + c) * 3;
+        accum[off] *= invW; accum[off + 1] *= invW; accum[off + 2] *= invW;
+      }
+    }
+    return accum;
+  },
+
+  async runAnalysis(fileOrBuf, options, onProgress) {
+    const { domain = "global", stride = 96, preferredBackend = "auto" } = options;
+    const eng = await this.init(preferredBackend, onProgress);
+    const tTotal0 = performance.now();
+
+    onProgress(8, "Decoding GRIB2 records locally in browser...");
+    await yieldUI();
+    const tDec0 = performance.now();
+    const parsed = await parseGfsGrib2File(fileOrBuf, (p) => {
+      onProgress(8 + Math.round(p.pct * 0.17), `Decoding GRIB2: ${p.decodedMsgs}/29 (${p.lastKey})...`);
+    });
+    const decodeMs = performance.now() - tDec0;
+    const { fields, meta } = parsed;
+    if (!meta || !fields["TMP_850"] || !fields["UGRD_850"] || !fields["PRES_sfc"]) {
+      throw new Error(`GRIB2 file is missing required GFS synoptic fields (found ${Object.keys(fields).length} records).`);
+    }
+    const ni = meta.ni, nj = meta.nj;
+
+    onProgress(28, "Deriving 16 tropical channels & running model_9_trop...");
+    await yieldUI();
+    const tTrop0 = performance.now();
+    const tropTensor = buildModel9TropicalTensor(fields, ni, nj, this.m9Meta);
+    const tTropInf0 = performance.now();
+    const tropRaw = await this.inferM9Trop(tropTensor);
+    const tropMs = performance.now() - tTrop0;
+    const tropInfMs = performance.now() - tTropInf0;
+
+    const nhRows = [], shRows = [];
+    for (let r = 0; r < nj; r++) {
+      const lat = 90.0 - r * 0.25;
+      if (lat >= -8.0) nhRows.push(r);
+      if (lat <= 8.0) shRows.push(r);
+    }
+    const shRowsMirrored = shRows.slice().reverse();
+
+    onProgress(36, "Deriving 80-channel NH physics stack...");
+    await yieldUI();
+    const tM8Prep0 = performance.now();
+    const nhTensor = buildModel8LiteBandTensor(fields, ni, nj, nhRows, false, this.m8Meta.normalization_parameters);
+    let m8PrepMs = performance.now() - tM8Prep0;
+
+    const tM8Inf0 = performance.now();
+    const nhProbs = await this.inferM8Band(nhTensor, ni, nhRows.length, stride, (d, tot) => {
+      const span = domain === "global" ? 28 : 54;
+      onProgress(40 + Math.round((d / tot) * span), `Running model_8_lite NH (${eng.backend.toUpperCase()}): tile ${d}/${tot}...`);
+    });
+    let m8InfMs = performance.now() - tM8Inf0;
+
+    let shProbs = null;
+    if (domain === "global") {
+      onProgress(70, "Deriving Coriolis-mirrored SH physics stack (lat[::-1], v -> -v)...");
+      await yieldUI();
+      const tSh0 = performance.now();
+      const shTensor = buildModel8LiteBandTensor(fields, ni, nj, shRowsMirrored, true, this.m8Meta.normalization_parameters);
+      m8PrepMs += performance.now() - tSh0;
+
+      const tShInf0 = performance.now();
+      const shMirrored = await this.inferM8Band(shTensor, ni, shRowsMirrored.length, stride, (d, tot) => {
+        onProgress(72 + Math.round((d / tot) * 24), `Running model_8_lite SH (${eng.backend.toUpperCase()}): tile ${d}/${tot}...`);
+      });
+      m8InfMs += performance.now() - tShInf0;
+
+      shProbs = new Float32Array(shMirrored.length);
+      const rowLen = ni * 7;
+      for (let r = 0; r < shRows.length; r++) {
+        const srcOff = (shRows.length - 1 - r) * rowLen;
+        shProbs.set(shMirrored.subarray(srcOff, srcOff + rowLen), r * rowLen);
+      }
+    }
+
+    onProgress(97, "Synthesizing 9 global boundaries & applying isotonic calibration...");
+    await yieldUI();
+    const outH = 361, outW = 720, outN = outH * outW;
+    const rawMaps = {}, calMaps = {};
+    for (const k of ALL_BOUNDARIES) {
+      rawMaps[k] = new Float32Array(outN);
+      calMaps[k] = new Float32Array(outN);
+    }
+
+    const nhRowMap = new Int32Array(nj).fill(-1); nhRows.forEach((origR, i) => { nhRowMap[origR] = i; });
+    const shRowMap = new Int32Array(nj).fill(-1); shRows.forEach((origR, i) => { shRowMap[origR] = i; });
+    const m8Luts = this.m8Meta.calibration_luts?.full || {};
+    const m9Luts = this.m9Meta.isotonic_luts || {};
+    const calVal = (v, curve) => (curve ? this.interpLUT(v, curve.x, curve.y) : v);
+
+    for (let r2 = 0; r2 < outH; r2++) {
+      const origR = r2 * 2;
+      const lat = 90.0 - r2 * 0.5;
+      const absLat = Math.abs(lat);
+      const polarGate = Math.min(Math.max((83.0 - absLat) / 4.0, 0.0), 1.0);
+      const extratropGate = Math.min(Math.max((absLat - 5.0) / 6.0, 0.0), 1.0) * polarGate;
+      const trofGate = Math.min(Math.max((absLat - 3.0) / 4.0, 0.0), 1.0) * polarGate;
+      const wNH = domain === "global"
+        ? Math.min(Math.max(0.5 * (1.0 + Math.sin(Math.PI * Math.min(Math.max(lat, -4.0), 4.0) / 8.0)), 0.0), 1.0)
+        : (lat >= -8.0 ? 1.0 : 0.0);
+
+      const iNH = nhRowMap[origR], iSH = shProbs ? shRowMap[origR] : -1;
+      const tRow = r2 - 108, inTrop = tRow >= 0 && tRow < 144;
+      const tropEdgeW = inTrop ? Math.min(Math.max((36.0 - absLat) / 3.0, 0.0), 1.0) : 0.0;
+      const dstRowOff = r2 * outW;
+
+      for (let c2 = 0; c2 < outW; c2++) {
+        const origC = c2 * 2, dstIdx = dstRowOff + c2;
+        const m8P = [0, 0, 0, 0, 0, 0, 0];
+        if (iNH >= 0 && wNH > 0) {
+          const off = (iNH * ni + origC) * 7;
+          for (let k = 0; k < 7; k++) m8P[k] += nhProbs[off + k] * wNH;
+        }
+        if (iSH >= 0 && wNH < 1) {
+          const off = (iSH * ni + origC) * 7, wSH = 1.0 - wNH;
+          for (let k = 0; k < 7; k++) m8P[k] += shProbs[off + k] * wSH;
+        }
+        for (const [idx, code] of [[0, "CF"], [1, "WF"], [2, "SF"], [3, "OF"], [6, "DL"]]) {
+          rawMaps[code][dstIdx] = m8P[idx] * extratropGate;
+          calMaps[code][dstIdx] = calVal(m8P[idx], m8Luts[code]?.["250 km"]) * extratropGate;
+        }
+        rawMaps["TROF"][dstIdx] = m8P[4] * trofGate;
+        calMaps["TROF"][dstIdx] = calVal(m8P[4], m8Luts["TROF"]?.["250 km"]) * trofGate;
+
+        if (inTrop) {
+          const tOff = (tRow * 720 + c2) * 3;
+          rawMaps["ITCZ"][dstIdx] = tropRaw[tOff] * tropEdgeW;
+          calMaps["ITCZ"][dstIdx] = calVal(tropRaw[tOff], m9Luts["ITCZ"]) * tropEdgeW;
+          rawMaps["MT"][dstIdx]   = tropRaw[tOff + 1] * tropEdgeW;
+          calMaps["MT"][dstIdx]   = calVal(tropRaw[tOff + 1], m9Luts["MT"]) * tropEdgeW;
+          rawMaps["TT"][dstIdx]   = tropRaw[tOff + 2] * tropEdgeW;
+          calMaps["TT"][dstIdx]   = calVal(tropRaw[tOff + 2], m9Luts["TT"]) * tropEdgeW;
+        }
+      }
+    }
+
+    const mslp1 = new Float32Array(181 * 360);
+    const srcMSL = fields["PRMSL"];
+    for (let r = 0; r < 181; r++) {
+      const sr = Math.min(r * 4, nj - 1) * ni;
+      for (let c = 0; c < 360; c++) mslp1[r * 360 + c] = srcMSL ? (srcMSL[sr + c * 4] / 100.0) : 1013.25;
+    }
+    const pwat05 = new Float32Array(outN);
+    const srcPW = fields["PWAT"];
+    if (srcPW) {
+      for (let r = 0; r < outH; r++) {
+        const sr = Math.min(r * 2, nj - 1) * ni;
+        for (let c = 0; c < outW; c++) pwat05[r * outW + c] = srcPW[sr + c * 2];
+      }
+    }
+
+    return {
+      meta,
+      telemetry: {
+        backend: this.activeBackend,
+        domain,
+        stride,
+        recordsDecoded: parsed.decodedMsgs,
+        recordsScanned: parsed.scannedMsgs,
+        decodeMs: Math.round(decodeMs),
+        m8PrepMs: Math.round(m8PrepMs),
+        m8InferMs: Math.round(m8InfMs),
+        m9TotalMs: Math.round(tropMs),
+        m9InferMs: Math.round(tropInfMs),
+        totalMs: Math.round(performance.now() - tTotal0),
+      },
+      gridH: outH,
+      gridW: outW,
+      rawMaps,
+      calMaps,
+      mslp1,
+      pwat05,
+    };
+  },
+};
+
+
+/**
+ * FrontFinder AI — Zero-Server Offline Interactive Synoptic Browser Application
+ */
+// --- App State ---
+const state = {
+  geo: null,
+  result: null,        // Worker result: { meta, telemetry, gridH, gridW, rawMaps, calMaps, mslp1, pwat05 }
+  polylines: {},
+  geojson: null,
+  isobars: [],
+  pwatOffscreen: null,
+  heatOffscreen: null,
+  visibleLayers: Object.fromEntries(ALL_BOUNDARIES.map((k) => [k, true])),
+  thresholdOffset: 0.0,
+  theme: "dark",
+  heatmapClass: "none",
+  showIsobars: true,
+  showPwat: false,
+  showBorders: true,
+  // Interactive camera (equirectangular PlateCarree, lon in [-180, 180] or wrapped seamlessly)
+  view: { centerLon: 0, centerLat: 10, zoom: 1.0 },
+  dragging: false,
+  dragStart: null,
+};
+
+const PRESETS = {
+  global:    { centerLon: 0,    centerLat: 8,   zoom: 1.0 },
+  conus:     { centerLon: -96,  centerLat: 37,  zoom: 4.1 },
+  europe:    { centerLon: 4,    centerLat: 50,  zoom: 4.0 },
+  tropical:  { centerLon: 180,  centerLat: 0,   zoom: 1.35 },
+  australia: { centerLon: 138,  centerLat: -26, zoom: 3.4 },
+};
+
+// --- DOM References ---
+const canvas = document.getElementById("mapCanvas");
+const ctx = canvas.getContext("2d");
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+const browseBtn = document.getElementById("browseBtn");
+const demoBtn = document.getElementById("demoBtn");
+const domainSelect = document.getElementById("domainSelect");
+const backendSelect = document.getElementById("backendSelect");
+const strideSelect = document.getElementById("strideSelect");
+const themeSelect = document.getElementById("themeSelect");
+const progressWrap = document.getElementById("progressWrap");
+const progressText = document.getElementById("progressText");
+const progressPct = document.getElementById("progressPct");
+const progressFill = document.getElementById("progressFill");
+const backendPill = document.getElementById("backendPill");
+const layerList = document.getElementById("layerList");
+const mapLegend = document.getElementById("mapLegend");
+const cursorHud = document.getElementById("cursorHud");
+const thrOffsetSlider = document.getElementById("thrOffsetSlider");
+const thrOffsetVal = document.getElementById("thrOffsetVal");
+const chkIsobars = document.getElementById("chkIsobars");
+const chkPwat = document.getElementById("chkPwat");
+const chkBorders = document.getElementById("chkBorders");
+const heatmapSelect = document.getElementById("heatmapSelect");
+const exportGeoBtn = document.getElementById("exportGeoBtn");
+const exportPngBtn = document.getElementById("exportPngBtn");
+
+function setProgress(pct, text) {
+  progressWrap.classList.remove("hidden");
+  progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  progressText.textContent = text;
+  progressPct.textContent = `${Math.round(pct)}%`;
+}
+
+function setBusy(busy) {
+  browseBtn.disabled = busy;
+  demoBtn.disabled = busy;
+}
+
+// --- Build UI Layer Checkboxes & Legend ---
+function initLayerUI() {
+  layerList.innerHTML = "";
+  mapLegend.innerHTML = "";
+
+  for (const code of ALL_BOUNDARIES) {
+    const st = BOUNDARY_STYLE[code];
+    const row = document.createElement("div");
+    row.className = "layer-item";
+    const dashCss = st.dash.length ? `repeating-linear-gradient(90deg, ${st.color} 0 6px, transparent 6px 9px)` : st.color;
+    row.innerHTML = `
+      <label class="layer-left">
+        <input type="checkbox" data-code="${code}" checked />
+        <span class="swatch" style="background:${dashCss}"></span>
+        <span><strong>${code}</strong> · ${st.name}</span>
+      </label>
+      <span class="layer-count" id="cnt_${code}">0</span>
+    `;
+    row.querySelector("input").addEventListener("change", (e) => {
+      state.visibleLayers[code] = e.target.checked;
+      renderMap();
+    });
+    layerList.appendChild(row);
+
+    const leg = document.createElement("span");
+    leg.className = "leg-item";
+    leg.innerHTML = `<span class="swatch" style="width:14px;height:3px;background:${dashCss}"></span>${code}`;
+    mapLegend.appendChild(leg);
+  }
+}
+
+// --- Coordinate Projection (Seamless Wrapped Equirectangular PlateCarree) ---
+function getScale() {
+  const rect = canvas.getBoundingClientRect();
+  return Math.min(rect.width / 360.0, rect.height / 172.0) * state.view.zoom;
+}
+
+function lonLatToScreen(lonDeg, latDeg, wrapRefLon = state.view.centerLon) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = getScale();
+  let dLon = lonDeg - wrapRefLon;
+  while (dLon > 180) dLon -= 360;
+  while (dLon < -180) dLon += 360;
+  const x = rect.width * 0.5 + dLon * scale;
+  const y = rect.height * 0.5 - (latDeg - state.view.centerLat) * scale;
+  return [x, y];
+}
+
+function screenToLonLat(sx, sy) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = getScale();
+  let lon = state.view.centerLon + (sx - rect.width * 0.5) / scale;
+  lon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const lat = state.view.centerLat - (sy - rect.height * 0.5) / scale;
+  return [lon, lat];
+}
+
+// --- Offscreen Raster Helpers (PWAT & Probability Heatmap) ---
+function buildRasterCanvas(data, H, W, colorFn) {
+  const off = document.createElement("canvas");
+  off.width = W;
+  off.height = H;
+  const octx = off.getContext("2d");
+  const img = octx.createImageData(W, H);
+  const px = img.data;
+  for (let i = 0; i < H * W; i++) {
+    const [r, g, b, a] = colorFn(data[i]);
+    const o = i * 4;
+    px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = a;
+  }
+  octx.putImageData(img, 0, 0);
+  return off;
+}
+
+function rebuildHeatmapCanvas() {
+  if (!state.result || state.heatmapClass === "none") {
+    state.heatOffscreen = null;
+    return;
+  }
+  const { calMaps, gridH, gridW } = state.result;
+  const arr = calMaps[state.heatmapClass];
+  const hex = BOUNDARY_STYLE[state.heatmapClass].color;
+  const R = parseInt(hex.slice(1, 3), 16);
+  const G = parseInt(hex.slice(3, 5), 16);
+  const B = parseInt(hex.slice(5, 7), 16);
+  state.heatOffscreen = buildRasterCanvas(arr, gridH, gridW, (v) => {
+    if (v < 0.08) return [0, 0, 0, 0];
+    const alpha = Math.min(210, Math.round(v * 235));
+    return [R, G, B, alpha];
+  });
+}
+
+function drawWrappedRaster(offCanvas, alpha = 1.0) {
+  if (!offCanvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const scale = getScale();
+  const worldW = 360 * scale;
+  const worldH = 180 * scale;
+  const yTop = rect.height * 0.5 - (90 - state.view.centerLat) * scale;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.imageSmoothingEnabled = true;
+  // Draw 3 wrapped copies (-360, 0, +360) in lon [0..360] space so panning/180-centering is seamless!
+  for (const shift of [-360, 0, 360]) {
+    const xLeft = rect.width * 0.5 + (shift - state.view.centerLon) * scale;
+    if (xLeft + worldW < -10 || xLeft > rect.width + 10) continue;
+    ctx.drawImage(offCanvas, xLeft, yTop, worldW, worldH);
+  }
+  ctx.restore();
+}
+
+// --- Vectorize Polylines on Current Thresholds ---
+function recomputeVectors() {
+  if (!state.result) return;
+  const { rawMaps, calMaps, gridH, gridW, meta } = state.result;
+  const thrs = {};
+  for (const k of ALL_BOUNDARIES) {
+    thrs[k] = Math.min(0.92, Math.max(0.10, DEFAULT_THRESHOLDS[k] + state.thresholdOffset));
+  }
+  const vec = vectorizeAll9Boundaries(rawMaps, calMaps, gridH, gridW, 90.0, 0.5, 0.5, thrs, meta);
+  state.polylines = vec.polylines;
+  state.geojson = vec.geojson;
+
+  let totalFeats = 0;
+  for (const k of ALL_BOUNDARIES) {
+    const n = state.polylines[k]?.length || 0;
+    totalFeats += n;
+    const el = document.getElementById(`cnt_${k}`);
+    if (el) el.textContent = String(n);
+  }
+  document.getElementById("statCount").textContent = `${totalFeats} lines`;
+  renderMap();
+}
+
+function onAnalysisResult(msg) {
+  state.result = msg;
+  setProgress(100, `Complete! (${(msg.telemetry.totalMs / 1000).toFixed(1)}s on ${msg.telemetry.backend.toUpperCase()})`);
+  setBusy(false);
+
+  // Telemetry stats
+  const t = msg.telemetry;
+  const refShort = msg.meta?.refTime ? msg.meta.refTime.replace("T", " ").slice(0, 16) : "GFS";
+  document.getElementById("statCycle").textContent = `${refShort} F${String(msg.meta?.fhr ?? 0).padStart(3, "0")}`;
+  document.getElementById("statDecode").textContent = `${(t.decodeMs / 1000).toFixed(2)}s (${t.recordsDecoded} rec)`;
+  document.getElementById("statM8").textContent = `${(t.m8InferMs / 1000).toFixed(2)}s`;
+  document.getElementById("statM9").textContent = `${t.m9InferMs} ms`;
+  document.getElementById("statTotal").textContent = `${(t.totalMs / 1000).toFixed(2)}s`;
+
+  // Precompute 4 hPa MSLP isobars & PWAT raster
+  state.isobars = extractIsobarSegments(msg.mslp1, 181, 360, 90, 1.0, 1.0, 4);
+  state.pwatOffscreen = buildRasterCanvas(msg.pwat05, msg.gridH, msg.gridW, (v) => {
+    if (v < 22) return [0, 0, 0, 0];
+    const f = Math.min(1, (v - 22) / 48);
+    // Smooth cyan-teal-indigo PWAT ramp
+    const r = Math.round(14 + (1 - f) * 30);
+    const g = Math.round(165 - f * 85);
+    const b = Math.round(215 + f * 35);
+    const a = Math.round(35 + f * 125);
+    return [r, g, b, a];
+  });
+  rebuildHeatmapCanvas();
+  recomputeVectors();
+
+  exportGeoBtn.disabled = false;
+  exportPngBtn.disabled = false;
+}
+
+// --- Main Map Renderer ---
+function renderMap() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const isDark = state.theme === "dark";
+  ctx.fillStyle = isDark ? "#0a1628" : "#e8f1f8";
+  ctx.fillRect(0, 0, rect.width, rect.height);
+
+  const scale = getScale();
+
+  // Helper to draw multi-copy wrapped lon/lat ring or line
+  const drawGeoLines = (lines, stroke, fill, lw) => {
+    for (const shift of [-360, 0, 360]) {
+      ctx.beginPath();
+      for (const pts of lines) {
+        if (pts.length < 2) continue;
+        let started = false;
+        let prevLon = null;
+        for (let i = 0; i < pts.length; i++) {
+          const lon = pts[i][0] + shift;
+          const lat = pts[i][1];
+          const x = rect.width * 0.5 + (lon - state.view.centerLon) * scale;
+          const y = rect.height * 0.5 - (lat - state.view.centerLat) * scale;
+          if (!started || (prevLon !== null && Math.abs(lon - prevLon) > 120)) {
+            ctx.moveTo(x, y);
+            started = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+          prevLon = lon;
+        }
+      }
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+  };
+
+  // 1. Land polygons
+  if (state.geo) {
+    drawGeoLines(state.geo.land, null, isDark ? "#17253d" : "#f3f4f6", 0);
+  }
+
+  // 2. PWAT shading & Probability Heatmap rasters
+  if (state.showPwat && state.pwatOffscreen) drawWrappedRaster(state.pwatOffscreen, 0.85);
+  if (state.heatmapClass !== "none" && state.heatOffscreen) drawWrappedRaster(state.heatOffscreen, 0.72);
+
+  // 3. Graticule & Equator & Prime Meridian
+  if (state.showBorders) {
+    ctx.save();
+    ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(100, 116, 139, 0.22)";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const y = rect.height * 0.5 - (lat - state.view.centerLat) * scale;
+      ctx.moveTo(0, y); ctx.lineTo(rect.width, y);
+    }
+    for (let lon = -360; lon <= 540; lon += 30) {
+      const x = rect.width * 0.5 + (lon - state.view.centerLon) * scale;
+      if (x >= 0 && x <= rect.width) { ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); }
+    }
+    ctx.stroke();
+
+    // Equator dashed
+    ctx.strokeStyle = isDark ? "rgba(56, 189, 248, 0.28)" : "rgba(30, 41, 59, 0.32)";
+    ctx.setLineDash([5, 5]);
+    const yEq = rect.height * 0.5 - (0 - state.view.centerLat) * scale;
+    ctx.beginPath(); ctx.moveTo(0, yEq); ctx.lineTo(rect.width, yEq); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Coastlines & country borders
+  if (state.geo) {
+    if (state.showBorders) {
+      drawGeoLines(state.geo.borders, isDark ? "rgba(148, 163, 184, 0.22)" : "rgba(107, 114, 128, 0.35)", null, 0.7);
+    }
+    drawGeoLines(state.geo.coastlines, isDark ? "#64748b" : "#374151", null, 1.0);
+  }
+
+  // 5. 4 hPa MSLP Isobars
+  if (state.showIsobars && state.isobars.length > 0) {
+    ctx.save();
+    ctx.strokeStyle = isDark ? "rgba(203, 213, 225, 0.32)" : "rgba(71, 85, 105, 0.55)";
+    ctx.lineWidth = 0.85;
+    for (const shift of [-360, 0, 360]) {
+      ctx.beginPath();
+      for (const iso of state.isobars) {
+        for (const s of iso.segs) {
+          const x0 = rect.width * 0.5 + (s[0] + shift - state.view.centerLon) * scale;
+          const y0 = rect.height * 0.5 - (s[1] - state.view.centerLat) * scale;
+          const x1 = rect.width * 0.5 + (s[2] + shift - state.view.centerLon) * scale;
+          const y1 = rect.height * 0.5 - (s[3] - state.view.centerLat) * scale;
+          if (Math.max(x0, x1) < -5 || Math.min(x0, x1) > rect.width + 5) continue;
+          ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 6. All 9 Synoptic & Tropical Boundaries (with crisp contrast halo!)
+  for (const code of ALL_BOUNDARIES) {
+    if (!state.visibleLayers[code]) continue;
+    const lines = state.polylines[code];
+    if (!lines || lines.length === 0) continue;
+    const st = BOUNDARY_STYLE[code];
+    const lw = st.width * Math.min(1.35, Math.max(0.9, Math.sqrt(state.view.zoom * 0.7)));
+
+    for (const shift of [-360, 0, 360]) {
+      // Build path once per shift
+      const trace = () => {
+        ctx.beginPath();
+        for (const pts of lines) {
+          let prevLon = null;
+          for (let i = 0; i < pts.length; i++) {
+            const lon = pts[i][0] + shift;
+            const lat = pts[i][1];
+            const x = rect.width * 0.5 + (lon - state.view.centerLon) * scale;
+            const y = rect.height * 0.5 - (lat - state.view.centerLat) * scale;
+            if (i === 0 || Math.abs(lon - prevLon) > 120) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            prevLon = lon;
+          }
+        }
+      };
+
+      // Halo stroke
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.setLineDash(st.dash);
+      ctx.strokeStyle = isDark ? "rgba(7, 13, 25, 0.85)" : "rgba(255, 255, 255, 0.90)";
+      ctx.lineWidth = lw + 2.4;
+      trace();
+      ctx.stroke();
+
+      // Foreground colored line
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = lw;
+      trace();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+// --- Interactive Pan, Zoom & Cursor Probe ---
+canvas.addEventListener("mousedown", (e) => {
+  state.dragging = true;
+  state.dragStart = { x: e.clientX, y: e.clientY, lon: state.view.centerLon, lat: state.view.centerLat };
+});
+window.addEventListener("mouseup", () => { state.dragging = false; });
+window.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  if (state.dragging && state.dragStart) {
+    const scale = getScale();
+    const dx = e.clientX - state.dragStart.x;
+    const dy = e.clientY - state.dragStart.y;
+    state.view.centerLon = state.dragStart.lon - dx / scale;
+    state.view.centerLat = Math.max(-75, Math.min(75, state.dragStart.lat + dy / scale));
+    renderMap();
+    return;
+  }
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  if (sx < 0 || sy < 0 || sx > rect.width || sy > rect.height) return;
+  const [lon, lat] = screenToLonLat(sx, sy);
+  if (Math.abs(lat) > 90) return;
+
+  if (!state.result) {
+    cursorHud.textContent = `Cursor: ${lat.toFixed(1)}°, ${lon.toFixed(1)}° | Drop a GFS .grib2 file or click Run Bundled GFS Sample`;
+    return;
+  }
+  const lon360 = ((lon % 360) + 360) % 360;
+  const r2 = Math.max(0, Math.min(360, Math.round((90 - lat) / 0.5)));
+  const c2 = Math.round(lon360 / 0.5) % 720;
+  const idx = r2 * 720 + c2;
+  const r1 = Math.max(0, Math.min(180, Math.round(90 - lat)));
+  const c1 = Math.round(lon360) % 360;
+  const mslp = state.result.mslp1[r1 * 360 + c1];
+  const pwat = state.result.pwat05[idx];
+
+  const probs = ALL_BOUNDARIES
+    .map((k) => [k, state.result.calMaps[k][idx]])
+    .filter(([, v]) => v >= 0.10)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`)
+    .join(" · ");
+
+  cursorHud.textContent = `${lat >= 0 ? lat.toFixed(1) + "°N" : (-lat).toFixed(1) + "°S"}, ${lon >= 0 ? lon.toFixed(1) + "°E" : (-lon).toFixed(1) + "°W"} | MSLP: ${mslp.toFixed(1)} hPa | PWAT: ${pwat.toFixed(0)} mm${probs ? " | " + probs : ""}`;
+});
+
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.22 : 1 / 1.22;
+  state.view.zoom = Math.max(0.85, Math.min(12.0, state.view.zoom * factor));
+  renderMap();
+}, { passive: false });
+
+// --- Controls & File Handlers ---
+function getRunOptions() {
+  return {
+    domain: domainSelect.value,
+    preferredBackend: backendSelect.value,
+    stride: Number(strideSelect.value),
+  };
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  setBusy(true);
+  setProgress(2, `Reading ${file.name} (${(file.size / 1e6).toFixed(1)} MB)...`);
+  try {
+    const res = await StandaloneEngine.runAnalysis(file, getRunOptions(), setProgress);
+    const isGpu = res.telemetry.backend === "webgpu";
+    backendPill.textContent = `Engine: ${res.telemetry.backend.toUpperCase()} (${StandaloneEngine.activePrecision.toUpperCase()})`;
+    backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
+    onAnalysisResult(res);
+  } catch (err) {
+    console.error(err);
+    setProgress(0, `Error: ${err.message || err}`);
+    setBusy(false);
+    alert(`FrontFinder Offline Engine Error:
+${err.message || err}`);
+  }
+}
+
+browseBtn.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("drag-over");
+  if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+});
+
+demoBtn.addEventListener("click", async () => {
+  setBusy(true);
+  setProgress(1, "Loading bundled real NOAA GFS 2026-12-01 18Z sample (file:// offline)...");
+  try {
+    await loadClassicScriptOnce("./standalone_assets/demo_grib_payload.js");
+    if (!window.__FF_DEMO_GRIB_B64) throw new Error("Bundled GFS sample payload not found in ./standalone_assets/demo_grib_payload.js");
+    const gribBytes = b64ToUint8Array(window.__FF_DEMO_GRIB_B64);
+    const res = await StandaloneEngine.runAnalysis(gribBytes, getRunOptions(), setProgress);
+    const isGpu = res.telemetry.backend === "webgpu";
+    backendPill.textContent = `Engine: ${res.telemetry.backend.toUpperCase()} (${StandaloneEngine.activePrecision.toUpperCase()})`;
+    backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
+    onAnalysisResult(res);
+  } catch (err) {
+    console.error(err);
+    setProgress(0, `Error: ${err.message || err}`);
+    setBusy(false);
+    alert(`FrontFinder Offline Engine Error:
+${err.message || err}`);
+  }
+});
+
+document.querySelectorAll(".preset-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const p = PRESETS[btn.dataset.preset];
+    state.view = { ...p };
+    renderMap();
+  });
+});
+
+document.getElementById("zoomInBtn").addEventListener("click", () => {
+  state.view.zoom = Math.min(12, state.view.zoom * 1.35); renderMap();
+});
+document.getElementById("zoomOutBtn").addEventListener("click", () => {
+  state.view.zoom = Math.max(0.85, state.view.zoom / 1.35); renderMap();
+});
+document.getElementById("resetViewBtn").addEventListener("click", () => {
+  state.view = { ...PRESETS.global }; renderMap();
+});
+
+document.getElementById("allOnBtn").addEventListener("click", () => {
+  ALL_BOUNDARIES.forEach((k) => { state.visibleLayers[k] = true; });
+  layerList.querySelectorAll("input").forEach((i) => { i.checked = true; });
+  renderMap();
+});
+document.getElementById("allOffBtn").addEventListener("click", () => {
+  ALL_BOUNDARIES.forEach((k) => { state.visibleLayers[k] = false; });
+  layerList.querySelectorAll("input").forEach((i) => { i.checked = false; });
+  renderMap();
+});
+
+thrOffsetSlider.addEventListener("input", () => {
+  state.thresholdOffset = Number(thrOffsetSlider.value);
+  thrOffsetVal.textContent = (state.thresholdOffset >= 0 ? "+" : "") + state.thresholdOffset.toFixed(2);
+  recomputeVectors();
+});
+chkIsobars.addEventListener("change", () => { state.showIsobars = chkIsobars.checked; renderMap(); });
+chkPwat.addEventListener("change", () => { state.showPwat = chkPwat.checked; renderMap(); });
+chkBorders.addEventListener("change", () => { state.showBorders = chkBorders.checked; renderMap(); });
+themeSelect.addEventListener("change", () => { state.theme = themeSelect.value; renderMap(); });
+heatmapSelect.addEventListener("change", () => {
+  state.heatmapClass = heatmapSelect.value;
+  rebuildHeatmapCanvas();
+  renderMap();
+});
+
+exportGeoBtn.addEventListener("click", () => {
+  if (!state.geojson) return;
+  const blob = new Blob([JSON.stringify(state.geojson, null, 2)], { type: "application/geo+json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `frontfinder_offline_9boundary_${(state.result?.meta?.refTime || "gfs").replace(/[:T]/g, "_")}.geojson`;
+  a.click();
+});
+
+exportPngBtn.addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `frontfinder_offline_map_${(state.result?.meta?.refTime || "gfs").replace(/[:T]/g, "_")}.png`;
+  a.click();
+});
+
+window.addEventListener("resize", renderMap);
+
+// --- Startup (Zero-Server file:// Direct Boot!) ---
+async function boot() {
+  initLayerUI();
+  state.geo = window.__FF_WORLD_GEO;
+  renderMap();
+  try {
+    const info = await StandaloneEngine.init(backendSelect.value, setProgress);
+    const isGpu = info.backend === "webgpu";
+    backendPill.textContent = `Engine: ${info.backend.toUpperCase()} (${info.precision.toUpperCase()})`;
+    backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
+    progressWrap.classList.add("hidden");
+  } catch (err) {
+    console.error(err);
+    backendPill.textContent = "Engine Error";
+    setProgress(0, `Init Error: ${err.message || err}`);
+  }
+}
+boot();
+
+})();
+  </script>
+</body>
+</html>

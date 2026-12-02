@@ -24,6 +24,7 @@ import requests
 ORT_VER = "1.21.0"
 ORT_BASE = f"https://cdn.jsdelivr.net/npm/onnxruntime-web@{ORT_VER}/dist"
 ORT_FILES = [
+    "ort.all.min.js",
     "ort.all.min.mjs",
     "ort-wasm-simd-threaded.jsep.mjs",
     "ort-wasm-simd-threaded.jsep.wasm",
@@ -72,6 +73,10 @@ def setup_assets(repo_root: Path):
     if sample_src.is_file() and not sample_dst.is_file():
         shutil.copy2(sample_src, sample_dst)
         print(f"Bundled sample GRIB2: {sample_dst.name} ({sample_dst.stat().st_size / 1e6:.2f} MB)")
+
+    # 4. Build double-click file:// standalone HTML launcher
+    from build_standalone_html import build_standalone
+    build_standalone(repo_root)
 
 
 def serve_webapp(web_dir: Path, port: int):
