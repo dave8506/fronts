@@ -170,11 +170,56 @@ def aws_gfs_base_url(cycle_dt: datetime.datetime, fhr: int) -> str:
     return f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{ymd}/{hh}/atmos/gfs.t{hh}z.pgrb2.0p25.f{fhr:03d}"
 
 
-def detect_latest_complete_gfs_cycle(session: requests.Session, check_fhr: int = 336) -> datetime.datetime:
-    """Find the most recent 6-hourly GFS cycle on AWS S3 that has already published `check_fhr`."""
+def detect_latest_complete_gfs_cycle(
+    session: requests.Session,
+    check_fhr: int = 336,
+    wait_minutes: int = 20,
+) -> datetime.datetime:
+    """Find the most recent 6-hourly GFS cycle on AWS S3 with `check_fhr` published.
+
+    If the newest actively publishing cycle (already has f120 on S3) has not yet
+    finished uploading `check_fhr`, poll cleanly for up to `wait_minutes` instead of
+    prematurely falling back to a 6-hour-old cycle.
+    """
     now_utc = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     base = now_utc.replace(minute=0, second=0, microsecond=0)
     base = base.replace(hour=(base.hour // 6) * 6)
+
+    # First locate the newest cycle that has actively published at least f120 (or f000)
+    newest_active = None
+    probe_mid = min(120, check_fhr)
+    for back in range(0, 10):
+        cand = base - datetime.timedelta(hours=6 * back)
+        try:
+            r = session.head(aws_gfs_base_url(cand, probe_mid) + ".idx", timeout=12)
+            if r.status_code == 200:
+                newest_active = cand
+                break
+        except Exception:
+            continue
+
+    if newest_active is not None:
+        deadline = time.time() + max(0, wait_minutes) * 60
+        attempt = 0
+        while True:
+            try:
+                r = session.head(aws_gfs_base_url(newest_active, check_fhr) + ".idx", timeout=12)
+                if r.status_code == 200:
+                    return newest_active
+            except Exception:
+                pass
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                break
+            attempt += 1
+            sleep_s = min(60, int(remaining))
+            print(
+                f"  Active cycle {newest_active:%Y-%m-%d %HZ} has F{probe_mid:03d} live but F{check_fhr:03d} "
+                f"is still publishing on AWS S3; waiting {sleep_s}s (poll #{attempt}, {remaining/60:.1f}m left)...",
+                flush=True,
+            )
+            time.sleep(sleep_s)
+
     for back in range(0, 10):
         cand = base - datetime.timedelta(hours=6 * back)
         try:
@@ -1155,6 +1200,7 @@ def main():
     parser.add_argument("--min_front_km", type=float, default=250.0)
     parser.add_argument("--out_root", type=str, default="forecasts_global_v3")
     parser.add_argument("--keep_cycles", type=int, default=4, help="Retain last N cycles on disk (0=unlimited)")
+    parser.add_argument("--wait_minutes", type=int, default=20, help="Minutes to wait if newest active GFS cycle is still uploading max fhr")
     parser.add_argument("--gif_duration_ms", type=int, default=480)
     args = parser.parse_args()
 
@@ -1173,7 +1219,7 @@ def main():
 
     session = make_http_session()
     if args.cycle.lower() == "auto":
-        cycle_dt = detect_latest_complete_gfs_cycle(session, check_fhr=max(fhrs))
+        cycle_dt = detect_latest_complete_gfs_cycle(session, check_fhr=max(fhrs), wait_minutes=args.wait_minutes)
     else:
         cycle_dt = datetime.datetime.strptime(args.cycle, "%Y%m%d%H")
 
