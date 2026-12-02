@@ -553,38 +553,59 @@ const StandaloneEngine = {
         app_standalone,
         count=1,
     )
-    # Replace handleFile & demoBtn handler cleanly up to preset-btn listeners
+    # Replace handleFiles & demoBtn handler cleanly up to Time Slider listeners
     app_standalone = re.sub(
-        r"function handleFile\(file\)\s*\{[\s\S]*?(?=\ndocument\.querySelectorAll\(\"\.preset-btn\"\))",
-        r"""async function handleFile(file) {
-  if (!file) return;
+        r"function handleFiles\(fileList\)\s*\{[\s\S]*?(?=\n// Time Slider)",
+        r"""async function handleFiles(fileList) {
+  const arr = Array.from(fileList || []).slice(0, MAX_FRAMES);
+  if (arr.length === 0) return;
+  stopPlayback();
   setBusy(true);
-  setProgress(2, `Reading ${file.name} (${(file.size / 1e6).toFixed(1)} MB)...`);
   try {
-    const res = await StandaloneEngine.runAnalysis(file, getRunOptions(), setProgress);
-    const isGpu = res.telemetry.backend === "webgpu";
-    backendPill.textContent = `Engine: ${res.telemetry.backend.toUpperCase()} (${StandaloneEngine.activePrecision.toUpperCase()})`;
-    backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
-    onAnalysisResult(res);
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      const prefix = arr.length > 1 ? `[File ${i + 1}/${arr.length}] ` : "";
+      setProgress(2, `${prefix}Reading ${f.name} (${(f.size / 1e6).toFixed(1)} MB)...`);
+      const res = await StandaloneEngine.runAnalysis(
+        f,
+        getRunOptions(),
+        (pct, txt) => setProgress(pct, prefix + txt)
+      );
+      const isGpu = res.telemetry.backend === "webgpu";
+      backendPill.textContent = `Engine: ${res.telemetry.backend.toUpperCase()} (${StandaloneEngine.activePrecision.toUpperCase()})`;
+      backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
+      onAnalysisResult(res);
+    }
   } catch (err) {
     console.error(err);
     setProgress(0, `Error: ${err.message || err}`);
-    setBusy(false);
     alert(`FrontFinder Offline Engine Error:\n${err.message || err}`);
+  } finally {
+    setBusy(false);
   }
 }
 
-browseBtn.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+browseBtn.addEventListener("click", () => { fileInput.value = ""; fileInput.click(); });
+fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
 dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
 dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
 dropZone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropZone.classList.remove("drag-over");
-  if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+});
+
+clearFramesBtn.addEventListener("click", () => {
+  stopPlayback();
+  state.frames = [];
+  state.activeIdx = -1;
+  progressWrap.classList.add("hidden");
+  syncActiveFrameUI();
+  renderMap();
 });
 
 demoBtn.addEventListener("click", async () => {
+  stopPlayback();
   setBusy(true);
   setProgress(1, "Loading bundled real NOAA GFS 2026-12-01 18Z sample (file:// offline)...");
   try {
@@ -599,8 +620,9 @@ demoBtn.addEventListener("click", async () => {
   } catch (err) {
     console.error(err);
     setProgress(0, `Error: ${err.message || err}`);
-    setBusy(false);
     alert(`FrontFinder Offline Engine Error:\n${err.message || err}`);
+  } finally {
+    setBusy(false);
   }
 });
 """,

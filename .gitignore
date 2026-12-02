@@ -149,3 +149,4 @@ web_app/vendor/
 web_app/models/
 web_app/standalone_assets/
 web_app/data/*.grib2
+FrontFinder_Offline_Browser_*.zip

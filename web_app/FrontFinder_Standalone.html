@@ -24,9 +24,9 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 #app { display: flex; flex-direction: column; height: 100vh; }
 
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
-  flex-shrink: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; z-index: 10; flex-wrap: wrap;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-icon {
@@ -36,7 +36,7 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
   font-weight: 800; font-size: 14px; color: #fff; letter-spacing: 0.5px;
   box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35);
 }
-.brand h1 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.brand h1 { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .badge-phase {
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
   background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);
@@ -44,16 +44,16 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 }
 .subtitle { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
-.region-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.region-presets { display: flex; gap: 5px; flex-wrap: wrap; }
 .preset-btn {
   background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
-  border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-  transition: all 0.15s;
+  border-radius: 7px; padding: 5px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s; white-space: nowrap;
 }
 .preset-btn:hover { color: #fff; border-color: var(--accent); }
 .preset-btn.active { background: rgba(14, 165, 233, 0.22); color: #fff; border-color: var(--accent); }
 
-.status-pills { display: flex; gap: 8px; align-items: center; }
+.status-pills { display: flex; gap: 7px; align-items: center; }
 .pill {
   font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
   border: 1px solid var(--border); white-space: nowrap;
@@ -66,7 +66,7 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 .workspace { display: flex; flex: 1; min-height: 0; }
 
 .sidebar {
-  width: 336px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
+  width: 344px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
   overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 11px;
 }
 .panel {
@@ -78,40 +78,68 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 .mini-actions { display: flex; gap: 8px; }
 .link-btn { background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 600; cursor: pointer; }
 .link-btn:hover { text-decoration: underline; }
+.hidden { display: none !important; }
 
 .drop-zone {
-  border: 1.5px dashed #3b5278; border-radius: 9px; padding: 12px 10px; text-align: center;
+  border: 1.5px dashed #3b5278; border-radius: 9px; padding: 11px 10px; text-align: center;
   background: rgba(15, 23, 42, 0.65); transition: all 0.15s;
 }
 .drop-zone.drag-over { border-color: var(--accent); background: rgba(14, 165, 233, 0.14); }
-.drop-icon { font-size: 20px; margin-bottom: 4px; }
+.drop-icon { font-size: 19px; margin-bottom: 3px; }
 .drop-main { font-size: 12.5px; font-weight: 600; color: #f1f5f9; }
 .drop-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
-.drop-actions { display: flex; gap: 6px; margin-top: 10px; justify-content: center; }
+.drop-actions { display: flex; gap: 6px; margin-top: 9px; justify-content: center; }
 
 .btn {
   border: none; border-radius: 7px; padding: 7px 10px; font-size: 11.5px; font-weight: 700;
-  cursor: pointer; transition: all 0.15s;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
 }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: #2563eb; color: #fff; }
+.btn-primary { background: #2563eb; color: #fff; flex: 1; }
 .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
-.btn-accent { background: linear-gradient(135deg, #0891b2, #0284c7); color: #fff; }
+.btn-accent { background: linear-gradient(135deg, #0891b2, #0284c7); color: #fff; flex: 1; }
 .btn-accent:hover:not(:disabled) { filter: brightness(1.1); }
-.btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; flex: 1; }
+.btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; flex: 1; padding: 7px 6px; }
 .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
 
-.option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
-.option-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: var(--muted); }
+/* Strict 50/50 aligned 2x2 dropdown grid */
+.option-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.option-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--muted);
+  min-width: 0;
+}
+.option-grid label span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 select {
-  background: var(--panel); color: var(--text); border: 1px solid var(--border);
-  border-radius: 6px; padding: 5px 6px; font-size: 11.5px; outline: none;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  outline: none;
+  text-overflow: ellipsis;
 }
 select:focus { border-color: var(--accent); }
 
 .progress-wrap { margin-top: 10px; }
-.progress-wrap.hidden { display: none; }
-.progress-header { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+.progress-header { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; gap: 8px; }
+.progress-header span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .progress-bar { height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
 .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #06b6d4); transition: width 0.15s ease-out; }
 
@@ -132,11 +160,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .chk { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .heatmap-row { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--muted); }
 
-.telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-.stat { background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 6px; padding: 6px 8px; }
+.telemetry-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-bottom: 10px; }
+.stat { background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 6px; padding: 6px 8px; min-width: 0; }
 .stat span { display: block; font-size: 10px; color: var(--muted); }
-.stat strong { display: block; font-size: 12px; color: #f8fafc; margin-top: 1px; font-variant-numeric: tabular-nums; }
-.export-actions { display: flex; gap: 7px; }
+.stat strong { display: block; font-size: 11.5px; color: #f8fafc; margin-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.export-actions { display: flex; gap: 6px; }
 
 .map-stage { position: relative; flex: 1; background: #0a1426; overflow: hidden; cursor: grab; }
 .map-stage:active { cursor: grabbing; }
@@ -152,19 +180,58 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 }
 .map-zoom-controls button:hover { border-color: var(--accent); color: var(--accent); }
 
-.cursor-hud {
-  position: absolute; bottom: 14px; left: 14px; padding: 7px 12px; border-radius: 8px;
-  background: rgba(15, 23, 42, 0.90); border: 1px solid var(--border);
-  font-size: 11.5px; color: #e2e8f0; backdrop-filter: blur(6px); pointer-events: none;
-  font-variant-numeric: tabular-nums;
-}
-
 .map-legend {
   position: absolute; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 72%;
-  padding: 6px 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.84);
+  padding: 6px 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.86);
   border: 1px solid var(--border); backdrop-filter: blur(6px); font-size: 11px; pointer-events: none;
 }
 .leg-item { display: flex; align-items: center; gap: 5px; color: #e2e8f0; }
+
+/* Multi-GRIB Sleek Time Navigation & Slider Bar */
+.time-nav {
+  position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; border-radius: 10px;
+  background: rgba(15, 23, 42, 0.92); border: 1px solid var(--border);
+  backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  min-width: 360px; max-width: 82%; z-index: 6;
+}
+.nav-icon-btn {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--panel-2); color: #e2e8f0; font-size: 12px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.nav-icon-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.nav-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.nav-icon-btn.playing { background: rgba(14, 165, 233, 0.25); border-color: var(--accent); color: #38bdf8; }
+
+.time-slider-wrap { display: flex; flex-direction: column; flex: 1; min-width: 170px; gap: 3px; }
+.time-slider-wrap input[type="range"] { height: 6px; margin: 0; }
+.time-ticks { display: flex; justify-content: space-between; gap: 4px; }
+.time-tick-btn {
+  background: transparent; border: none; color: var(--muted); font-size: 10px; font-weight: 600;
+  cursor: pointer; padding: 1px 4px; border-radius: 4px; font-variant-numeric: tabular-nums;
+}
+.time-tick-btn:hover { color: #fff; background: rgba(56, 189, 248, 0.14); }
+.time-tick-btn.active { color: #38bdf8; background: rgba(56, 189, 248, 0.2); }
+.frame-counter {
+  font-size: 11px; font-weight: 700; color: #93c5fd; white-space: nowrap;
+  padding-left: 4px; font-variant-numeric: tabular-nums;
+}
+
+.cursor-hud {
+  position: absolute; bottom: 12px; left: 14px; padding: 7px 12px; border-radius: 8px;
+  background: rgba(15, 23, 42, 0.90); border: 1px solid var(--border);
+  font-size: 11.5px; color: #e2e8f0; backdrop-filter: blur(6px); pointer-events: none;
+  font-variant-numeric: tabular-nums; max-width: 56%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.time-hud {
+  position: absolute; bottom: 12px; right: 14px; padding: 7px 12px; border-radius: 8px;
+  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.42);
+  font-size: 11.5px; font-weight: 600; color: #e0f2fe; backdrop-filter: blur(6px); pointer-events: none;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 
   </style>
 </head>
@@ -177,14 +244,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
         <div class="brand-icon">FF</div>
         <div>
           <h1>FrontFinder AI <span class="badge-phase">Standalone file:// v4</span></h1>
-          <p class="subtitle">Zero-Server Client-Side GRIB2 Decoder · Pure-2D WebGPU/WASM ONNX · 9 Global Boundaries</p>
+          <p class="subtitle">Zero-Server GRIB2 Decoder · WebGPU/WASM ONNX · 9 Global Boundaries</p>
         </div>
       </div>
 
       <div class="region-presets" role="group" aria-label="Map Region Presets">
         <button class="preset-btn active" data-preset="global">Global</button>
         <button class="preset-btn" data-preset="conus">CONUS</button>
+        <button class="preset-btn" data-preset="americas">C/S America</button>
         <button class="preset-btn" data-preset="europe">Europe (0°)</button>
+        <button class="preset-btn" data-preset="mideast">Middle East</button>
         <button class="preset-btn" data-preset="tropical">Tropical Belt</button>
         <button class="preset-btn" data-preset="australia">Australia / SH</button>
       </div>
@@ -199,17 +268,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
     <div class="workspace">
       <!-- Left Sidebar -->
       <aside class="sidebar">
-        <!-- Drag-and-Drop GRIB2 Input -->
+        <!-- Drag-and-Drop GRIB2 Input (up to 4 files!) -->
         <section class="panel">
-          <div class="panel-title">1. Load GFS GRIB2 File (Offline)</div>
+          <div class="panel-title-row">
+            <span class="panel-title">1. Load GFS GRIB2 Files (Up to 4)</span>
+            <button id="clearFramesBtn" class="link-btn hidden" type="button">Clear All</button>
+          </div>
           <div id="dropZone" class="drop-zone">
             <div class="drop-icon">📂</div>
-            <div class="drop-main">Drop any NOAA GFS <code>.grib2</code> file here</div>
+            <div class="drop-main">Drop 1–4 NOAA GFS <code>.grib2</code> files here</div>
             <div class="drop-sub">Supports 27 MB subsets &amp; full 524 MB GFS (Template 5.0 / 5.2 / 5.3) — stays 100% on your device</div>
-            <input id="fileInput" type="file" accept=".grib2,.grb2,.grb,.bin" hidden />
+            <input id="fileInput" type="file" accept=".grib2,.grb2,.grb,.bin" multiple hidden />
             <div class="drop-actions">
-              <button id="browseBtn" class="btn btn-primary" type="button">Browse GRIB2</button>
-              <button id="demoBtn" class="btn btn-accent" type="button">Run Bundled GFS Sample</button>
+              <button id="browseBtn" class="btn btn-primary" type="button">Browse GRIB2 (1–4)</button>
+              <button id="demoBtn" class="btn btn-accent" type="button">Bundled GFS Sample</button>
             </div>
           </div>
 
@@ -217,29 +289,29 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
             <label>
               <span>Coverage</span>
               <select id="domainSelect">
-                <option value="global" selected>Global NH + SH (90°S–90°N)</option>
-                <option value="nh">Fast NH + Tropics (36°S–90°N)</option>
+                <option value="global" selected>Global (NH + SH)</option>
+                <option value="nh">NH + Tropics Only</option>
               </select>
             </label>
             <label>
               <span>Inference Backend</span>
               <select id="backendSelect">
-                <option value="auto" selected>Auto (WebGPU → WASM)</option>
-                <option value="wasm">CPU Only (WASM SIMD)</option>
+                <option value="auto" selected>Auto (WebGPU/WASM)</option>
+                <option value="wasm">CPU Only (WASM)</option>
               </select>
             </label>
             <label>
               <span>Tile Stride</span>
               <select id="strideSelect">
-                <option value="96" selected>Fast (s96, 25% overlap)</option>
-                <option value="64">Smooth (s64, 50% overlap)</option>
+                <option value="96" selected>Fast (s96)</option>
+                <option value="64">Smooth (s64)</option>
               </select>
             </label>
             <label>
-              <span>Theme</span>
+              <span>Map Theme</span>
               <select id="themeSelect">
                 <option value="dark" selected>Dark Cockpit</option>
-                <option value="light">Light Synoptic Chart</option>
+                <option value="light">Light Synoptic</option>
               </select>
             </label>
           </div>
@@ -303,7 +375,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
         <section class="panel">
           <div class="panel-title">4. Hardware Telemetry &amp; Export</div>
           <div id="telemetryGrid" class="telemetry-grid">
-            <div class="stat"><span>Cycle / FHR</span><strong id="statCycle">—</strong></div>
+            <div class="stat"><span>Run / Valid UTC</span><strong id="statCycle">—</strong></div>
             <div class="stat"><span>GRIB2 Decode</span><strong id="statDecode">—</strong></div>
             <div class="stat"><span>model_8_lite</span><strong id="statM8">—</strong></div>
             <div class="stat"><span>model_9_trop</span><strong id="statM9">—</strong></div>
@@ -311,8 +383,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
             <div class="stat"><span>Features Found</span><strong id="statCount">—</strong></div>
           </div>
           <div class="export-actions">
-            <button id="exportGeoBtn" class="btn btn-secondary" type="button" disabled>Export GeoJSON</button>
-            <button id="exportPngBtn" class="btn btn-secondary" type="button" disabled>Save Map PNG</button>
+            <button id="exportGeoBtn" class="btn btn-secondary" type="button" disabled>GeoJSON</button>
+            <button id="exportKmlBtn" class="btn btn-secondary" type="button" disabled>KML</button>
+            <button id="exportPngBtn" class="btn btn-secondary" type="button" disabled>Map PNG</button>
           </div>
         </section>
       </aside>
@@ -328,13 +401,30 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
           <button id="resetViewBtn" title="Reset Global View" type="button">⟲</button>
         </div>
 
-        <!-- Floating Live Cursor Meteorological Probe -->
-        <div id="cursorHud" class="cursor-hud">
-          Drag to pan · Scroll to zoom · Drop a GFS <code>.grib2</code> file or click <strong>Run Bundled GFS Sample</strong>
+        <!-- Floating Map Legend (top-left) -->
+        <div id="mapLegend" class="map-legend"></div>
+
+        <!-- Floating Multi-Frame Time Navigation Bar (bottom-center, visible when >=1 frame loaded) -->
+        <div id="timeNavBar" class="time-nav hidden" aria-label="Forecast Time Navigation">
+          <button id="prevFrameBtn" class="nav-icon-btn" title="Previous Timestamp (Left Arrow)" type="button">◀</button>
+          <button id="playFrameBtn" class="nav-icon-btn" title="Play / Pause Loop" type="button">▶</button>
+          <button id="nextFrameBtn" class="nav-icon-btn" title="Next Timestamp (Right Arrow)" type="button">▶</button>
+          <div class="time-slider-wrap">
+            <input id="timeSlider" type="range" min="0" max="0" step="1" value="0" />
+            <div id="timeTicks" class="time-ticks"></div>
+          </div>
+          <span id="frameCounter" class="frame-counter">1 / 1</span>
         </div>
 
-        <!-- Floating Map Legend -->
-        <div id="mapLegend" class="map-legend"></div>
+        <!-- Floating Live Cursor Meteorological Probe (bottom-left) -->
+        <div id="cursorHud" class="cursor-hud">
+          Drag to pan · Scroll to zoom · Drop 1–4 GFS <code>.grib2</code> files or click <strong>Bundled GFS Sample</strong>
+        </div>
+
+        <!-- Floating UTC Model Timestamp HUD (bottom-right) -->
+        <div id="timeHud" class="time-hud hidden">
+          Run: — | F— | Valid: —
+        </div>
       </main>
     </div>
   </div>
@@ -1482,13 +1572,163 @@ function traceSkeleton(skel, H, W) {
   return paths;
 }
 
+function formatGfsTimestamps(refTime, fhr = 0) {
+  const fhrNum = Number.isFinite(Number(fhr)) ? Math.round(Number(fhr)) : 0;
+  const fhrStr = `F${String(fhrNum).padStart(3, "0")}`;
+  let baseDate = null;
+  if (refTime) {
+    const d = new Date(refTime);
+    if (!Number.isNaN(d.getTime())) baseDate = d;
+  }
+  if (!baseDate) {
+    return {
+      runUtc: "Unknown UTC",
+      validUtc: "Unknown UTC",
+      runIso: "",
+      validIso: "",
+      fhr: fhrNum,
+      fhrStr,
+      label: `Run: Unknown | ${fhrStr} | Valid: Unknown`,
+      shortLabel: fhrStr,
+      fileTag: `gfs_${fhrStr}`,
+      validMs: fhrNum * 3600000,
+    };
+  }
+  const fmtZ = (d) =>
+    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")} ${String(d.getUTCHours()).padStart(2, "0")}Z`;
+  const fmtCompact = (d) =>
+    `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}_${String(d.getUTCHours()).padStart(2, "0")}Z`;
+  const validDate = new Date(baseDate.getTime() + fhrNum * 3600000);
+  const runUtc = fmtZ(baseDate);
+  const validUtc = fmtZ(validDate);
+  return {
+    runUtc,
+    validUtc,
+    runIso: baseDate.toISOString(),
+    validIso: validDate.toISOString(),
+    fhr: fhrNum,
+    fhrStr,
+    label: `Run: ${runUtc} | ${fhrStr} | Valid: ${validUtc}`,
+    shortLabel: `${fhrStr} (${String(validDate.getUTCHours()).padStart(2, "0")}Z)`,
+    fileTag: `${fmtCompact(baseDate)}_${fhrStr}`,
+    validMs: validDate.getTime(),
+  };
+}
+
+function hexToKmlColor(hex, alphaHex = "ff") {
+  const h = hex.replace("#", "").padStart(6, "0");
+  const rr = h.slice(0, 2);
+  const gg = h.slice(2, 4);
+  const bb = h.slice(4, 6);
+  return `${alphaHex}${bb}${gg}${rr}`.toLowerCase();
+}
+
+function escapeXml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Build a complete Google Earth / GIS `.kml` document preserving exact boundary colors,
+ * UTC timestamps (<TimeStamp>), per-class folders, and a rich HTML color-swatch Legend card.
+ */
+function buildKmlFromGeoJson(geojson, visibleLayers = null) {
+  const meta = geojson.metadata || {};
+  const tsLabel = meta.timestamp_label || "FrontFinder AI Global Analysis";
+  const validIso = meta.valid_time_utc || "";
+  const features = (geojson.features || []).filter((f) => {
+    const code = f.properties?.boundary_code;
+    return !visibleLayers || visibleLayers[code] !== false;
+  });
+
+  // Group features by boundary_code
+  const byCode = {};
+  for (const code of ALL_BOUNDARIES) byCode[code] = [];
+  for (const f of features) {
+    const c = f.properties?.boundary_code;
+    if (byCode[c]) byCode[c].push(f);
+  }
+
+  // Build HTML legend table for Document description (visible in Google Earth & GIS tools)
+  const legendRows = ALL_BOUNDARIES.map((code) => {
+    const st = BOUNDARY_STYLE[code];
+    const cnt = byCode[code].length;
+    const styleLabel = st.dash.length ? "dashed" : "solid";
+    return `<tr><td style="padding:3px 6px;"><span style="display:inline-block;width:24px;height:4px;background:${st.color};vertical-align:middle;border-radius:2px;"></span></td><td style="padding:3px 6px;"><b>${code}</b></td><td style="padding:3px 6px;">${st.name} (${styleLabel})</td><td style="padding:3px 6px;text-align:right;">${cnt}</td></tr>`;
+  }).join("");
+
+  const descHtml = `<div style="font-family:sans-serif;font-size:12px;">
+    <h3 style="margin:0 0 4px 0;">FrontFinder AI — 9-Boundary Synoptic &amp; Tropical Analysis</h3>
+    <p style="margin:0 0 8px 0;"><b>${escapeXml(tsLabel)}</b></p>
+    <table style="border-collapse:collapse;font-size:11px;">
+      <thead><tr style="border-bottom:1px solid #999;"><th>Color</th><th>Code</th><th>Boundary Type</th><th>Lines</th></tr></thead>
+      <tbody>${legendRows}</tbody>
+    </table>
+  </div>`;
+
+  const stylesXml = ALL_BOUNDARIES.map((code) => {
+    const st = BOUNDARY_STYLE[code];
+    const kmlCol = hexToKmlColor(st.color, "ff");
+    const width = (st.width * 1.35).toFixed(1);
+    return `  <Style id="style_${code}">
+    <LineStyle>
+      <color>${kmlCol}</color>
+      <width>${width}</width>
+    </LineStyle>
+  </Style>`;
+  }).join("\n");
+
+  const foldersXml = ALL_BOUNDARIES.map((code) => {
+    const list = byCode[code];
+    if (list.length === 0) return "";
+    const st = BOUNDARY_STYLE[code];
+    const pms = list.map((feat, idx) => {
+      const p = feat.properties || {};
+      const coords = (feat.geometry?.coordinates || [])
+        .map(([lon, lat]) => `${lon},${lat},0`)
+        .join(" ");
+      const tsTag = validIso ? `      <TimeStamp><when>${escapeXml(validIso)}</when></TimeStamp>\n` : "";
+      return `    <Placemark>
+      <name>${escapeXml(`${code} #${idx + 1} (${p.length_km ?? 0} km)`)}</name>
+      <description><![CDATA[<b>${escapeXml(st.name)} (${code})</b><br/>${escapeXml(tsLabel)}<br/>Length: ${p.length_km ?? 0} km | Max Cal Prob: ${Math.round((p.max_prob_cal ?? 0) * 100)}% | Model: ${escapeXml(p.source_model || st.source)}]]></description>
+${tsTag}      <styleUrl>#style_${code}</styleUrl>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coords}</coordinates>
+      </LineString>
+    </Placemark>`;
+    }).join("\n");
+
+    return `  <Folder>
+    <name>${escapeXml(`${code} — ${st.name} (${list.length})`)}</name>
+${pms}
+  </Folder>`;
+  }).filter(Boolean).join("\n");
+
+  const docTs = validIso ? `  <TimeStamp><when>${escapeXml(validIso)}</when></TimeStamp>\n` : "";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>${escapeXml(`FrontFinder AI | ${tsLabel}`)}</name>
+  <description><![CDATA[${descHtml}]]></description>
+${docTs}${stylesXml}
+${foldersXml}
+</Document>
+</kml>
+`;
+}
+
 /**
  * Vectorize all 9 boundary probability grids (on 0.5-deg display grid: 361 x 720 for ultra-fast interactive re-thresholding!)
- * into smoothed polylines + RFC 7946 GeoJSON FeatureCollection.
+ * into smoothed polylines + RFC 7946 GeoJSON FeatureCollection with UTC timestamps & legend metadata.
  */
 function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart, dLat, dLon, thresholds, metaInfo) {
   const polylines = {};
   const features = [];
+  const ts = formatGfsTimestamps(metaInfo?.refTime, metaInfo?.fhr ?? 0);
 
   for (const code of ALL_BOUNDARIES) {
     polylines[code] = [];
@@ -1548,16 +1788,28 @@ function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart, dLat,
             boundary_name: st.name,
             source_model: st.source,
             stroke: st.color,
+            line_style: st.dash.length ? "dashed" : "solid",
             length_km: Math.round(lenKm),
             max_prob_cal: Number(maxCal.toFixed(3)),
             mean_prob_cal: Number((sumCal / p.length).toFixed(3)),
-            init_time_utc: metaInfo?.refTime || "",
-            forecast_hour: metaInfo?.fhr ?? 0,
+            run_time_utc: ts.runIso,
+            valid_time_utc: ts.validIso,
+            forecast_hour: ts.fhr,
+            timestamp_label: ts.label,
           },
         });
       }
     }
   }
+
+  const legend = ALL_BOUNDARIES.map((code) => ({
+    code,
+    name: BOUNDARY_STYLE[code].name,
+    color: BOUNDARY_STYLE[code].color,
+    line_style: BOUNDARY_STYLE[code].dash.length ? "dashed" : "solid",
+    source_model: BOUNDARY_STYLE[code].source,
+    count: polylines[code].length,
+  }));
 
   return {
     polylines,
@@ -1565,9 +1817,12 @@ function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart, dLat,
       type: "FeatureCollection",
       metadata: {
         generator: "FrontFinder AI Offline Browser PWA (model_8_lite + model_9_trop)",
-        init_time_utc: metaInfo?.refTime || "",
-        forecast_hour: metaInfo?.fhr ?? 0,
+        run_time_utc: ts.runIso,
+        valid_time_utc: ts.validIso,
+        forecast_hour: ts.fhr,
+        timestamp_label: ts.label,
         boundary_classes: ALL_BOUNDARIES,
+        legend,
       },
       features,
     },
@@ -2077,16 +2332,24 @@ const StandaloneEngine = {
 
 /**
  * FrontFinder AI — Zero-Server Offline Interactive Synoptic Browser Application
+ *
+ * Features:
+ *   - Up to 4 simultaneous GRIB2 forecast timestamps with Prev/Next/Play-Pause & Time Slider
+ *   - UTC Model Run / Forecast Hour / Valid Time HUD on map + baked into PNG, GeoJSON & KML exports
+ *   - 7 Regional Presets: Global, CONUS, C/S America, Europe (0°), Middle East, Tropical Belt, Australia/SH
+ *   - RFC 7946 GeoJSON, styled Google Earth KML (colors + legend + timestamp), and Briefing-Ready PNG export
  */
+const MAX_FRAMES = 4;
+
 // --- App State ---
 const state = {
   geo: null,
-  result: null,        // Worker result: { meta, telemetry, gridH, gridW, rawMaps, calMaps, mslp1, pwat05 }
-  polylines: {},
-  geojson: null,
-  isobars: [],
-  pwatOffscreen: null,
-  heatOffscreen: null,
+  frames: [],          // Array of up to 4 processed frame objects, sorted chronologically by validMs
+  activeIdx: -1,
+  playTimer: null,
+  fileQueue: [],       // Pending files for sequential worker processing
+  queueTotal: 0,
+  queueDone: 0,
   visibleLayers: Object.fromEntries(ALL_BOUNDARIES.map((k) => [k, true])),
   thresholdOffset: 0.0,
   theme: "dark",
@@ -2094,8 +2357,7 @@ const state = {
   showIsobars: true,
   showPwat: false,
   showBorders: true,
-  // Interactive camera (equirectangular PlateCarree, lon in [-180, 180] or wrapped seamlessly)
-  view: { centerLon: 0, centerLat: 10, zoom: 1.0 },
+  view: { centerLon: 0, centerLat: 8, zoom: 1.0 },
   dragging: false,
   dragStart: null,
 };
@@ -2103,7 +2365,9 @@ const state = {
 const PRESETS = {
   global:    { centerLon: 0,    centerLat: 8,   zoom: 1.0 },
   conus:     { centerLon: -96,  centerLat: 37,  zoom: 4.1 },
+  americas:  { centerLon: -74,  centerLat: -10, zoom: 2.25 },
   europe:    { centerLon: 4,    centerLat: 50,  zoom: 4.0 },
+  mideast:   { centerLon: 48,   centerLat: 26,  zoom: 4.0 },
   tropical:  { centerLon: 180,  centerLat: 0,   zoom: 1.35 },
   australia: { centerLon: 138,  centerLat: -26, zoom: 3.4 },
 };
@@ -2115,6 +2379,7 @@ const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 const browseBtn = document.getElementById("browseBtn");
 const demoBtn = document.getElementById("demoBtn");
+const clearFramesBtn = document.getElementById("clearFramesBtn");
 const domainSelect = document.getElementById("domainSelect");
 const backendSelect = document.getElementById("backendSelect");
 const strideSelect = document.getElementById("strideSelect");
@@ -2127,6 +2392,14 @@ const backendPill = document.getElementById("backendPill");
 const layerList = document.getElementById("layerList");
 const mapLegend = document.getElementById("mapLegend");
 const cursorHud = document.getElementById("cursorHud");
+const timeHud = document.getElementById("timeHud");
+const timeNavBar = document.getElementById("timeNavBar");
+const prevFrameBtn = document.getElementById("prevFrameBtn");
+const playFrameBtn = document.getElementById("playFrameBtn");
+const nextFrameBtn = document.getElementById("nextFrameBtn");
+const timeSlider = document.getElementById("timeSlider");
+const timeTicks = document.getElementById("timeTicks");
+const frameCounter = document.getElementById("frameCounter");
 const thrOffsetSlider = document.getElementById("thrOffsetSlider");
 const thrOffsetVal = document.getElementById("thrOffsetVal");
 const chkIsobars = document.getElementById("chkIsobars");
@@ -2134,7 +2407,12 @@ const chkPwat = document.getElementById("chkPwat");
 const chkBorders = document.getElementById("chkBorders");
 const heatmapSelect = document.getElementById("heatmapSelect");
 const exportGeoBtn = document.getElementById("exportGeoBtn");
+const exportKmlBtn = document.getElementById("exportKmlBtn");
 const exportPngBtn = document.getElementById("exportPngBtn");
+
+function getActiveFrame() {
+  return state.activeIdx >= 0 && state.activeIdx < state.frames.length ? state.frames[state.activeIdx] : null;
+}
 
 function setProgress(pct, text) {
   progressWrap.classList.remove("hidden");
@@ -2179,21 +2457,10 @@ function initLayerUI() {
   }
 }
 
-// --- Coordinate Projection (Seamless Wrapped Equirectangular PlateCarree) ---
+// --- Coordinate Projection ---
 function getScale() {
   const rect = canvas.getBoundingClientRect();
   return Math.min(rect.width / 360.0, rect.height / 172.0) * state.view.zoom;
-}
-
-function lonLatToScreen(lonDeg, latDeg, wrapRefLon = state.view.centerLon) {
-  const rect = canvas.getBoundingClientRect();
-  const scale = getScale();
-  let dLon = lonDeg - wrapRefLon;
-  while (dLon > 180) dLon -= 360;
-  while (dLon < -180) dLon += 360;
-  const x = rect.width * 0.5 + dLon * scale;
-  const y = rect.height * 0.5 - (latDeg - state.view.centerLat) * scale;
-  return [x, y];
 }
 
 function screenToLonLat(sx, sy) {
@@ -2205,7 +2472,7 @@ function screenToLonLat(sx, sy) {
   return [lon, lat];
 }
 
-// --- Offscreen Raster Helpers (PWAT & Probability Heatmap) ---
+// --- Offscreen Raster Helpers ---
 function buildRasterCanvas(data, H, W, colorFn) {
   const off = document.createElement("canvas");
   off.width = W;
@@ -2222,101 +2489,401 @@ function buildRasterCanvas(data, H, W, colorFn) {
   return off;
 }
 
-function rebuildHeatmapCanvas() {
-  if (!state.result || state.heatmapClass === "none") {
-    state.heatOffscreen = null;
+function rebuildHeatmapForFrame(frame) {
+  if (!frame || state.heatmapClass === "none") {
+    if (frame) frame.heatOffscreen = null;
     return;
   }
-  const { calMaps, gridH, gridW } = state.result;
+  const { calMaps, gridH, gridW } = frame.result;
   const arr = calMaps[state.heatmapClass];
   const hex = BOUNDARY_STYLE[state.heatmapClass].color;
   const R = parseInt(hex.slice(1, 3), 16);
   const G = parseInt(hex.slice(3, 5), 16);
   const B = parseInt(hex.slice(5, 7), 16);
-  state.heatOffscreen = buildRasterCanvas(arr, gridH, gridW, (v) => {
+  frame.heatOffscreen = buildRasterCanvas(arr, gridH, gridW, (v) => {
     if (v < 0.08) return [0, 0, 0, 0];
-    const alpha = Math.min(210, Math.round(v * 235));
-    return [R, G, B, alpha];
+    return [R, G, B, Math.min(210, Math.round(v * 235))];
   });
 }
 
-function drawWrappedRaster(offCanvas, alpha = 1.0) {
-  if (!offCanvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const scale = getScale();
-  const worldW = 360 * scale;
-  const worldH = 180 * scale;
-  const yTop = rect.height * 0.5 - (90 - state.view.centerLat) * scale;
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.imageSmoothingEnabled = true;
-  // Draw 3 wrapped copies (-360, 0, +360) in lon [0..360] space so panning/180-centering is seamless!
-  for (const shift of [-360, 0, 360]) {
-    const xLeft = rect.width * 0.5 + (shift - state.view.centerLon) * scale;
-    if (xLeft + worldW < -10 || xLeft > rect.width + 10) continue;
-    ctx.drawImage(offCanvas, xLeft, yTop, worldW, worldH);
-  }
-  ctx.restore();
-}
-
-// --- Vectorize Polylines on Current Thresholds ---
-function recomputeVectors() {
-  if (!state.result) return;
-  const { rawMaps, calMaps, gridH, gridW, meta } = state.result;
+function vectorizeFrame(frame) {
+  const { rawMaps, calMaps, gridH, gridW, meta } = frame.result;
   const thrs = {};
   for (const k of ALL_BOUNDARIES) {
     thrs[k] = Math.min(0.92, Math.max(0.10, DEFAULT_THRESHOLDS[k] + state.thresholdOffset));
   }
   const vec = vectorizeAll9Boundaries(rawMaps, calMaps, gridH, gridW, 90.0, 0.5, 0.5, thrs, meta);
-  state.polylines = vec.polylines;
-  state.geojson = vec.geojson;
+  frame.polylines = vec.polylines;
+  frame.geojson = vec.geojson;
+}
 
-  let totalFeats = 0;
-  for (const k of ALL_BOUNDARIES) {
-    const n = state.polylines[k]?.length || 0;
-    totalFeats += n;
-    const el = document.getElementById(`cnt_${k}`);
-    if (el) el.textContent = String(n);
-  }
-  document.getElementById("statCount").textContent = `${totalFeats} lines`;
+function recomputeVectorsAll() {
+  for (const f of state.frames) vectorizeFrame(f);
+  syncActiveFrameUI();
   renderMap();
 }
 
-function onAnalysisResult(msg) {
-  state.result = msg;
-  setProgress(100, `Complete! (${(msg.telemetry.totalMs / 1000).toFixed(1)}s on ${msg.telemetry.backend.toUpperCase()})`);
-  setBusy(false);
+// --- Multi-Frame Management (Up to 4 GRIB2 Timestamps) ---
+function stopPlayback() {
+  if (state.playTimer) {
+    clearInterval(state.playTimer);
+    state.playTimer = null;
+  }
+  playFrameBtn.textContent = "▶";
+  playFrameBtn.classList.remove("playing");
+}
 
-  // Telemetry stats
-  const t = msg.telemetry;
-  const refShort = msg.meta?.refTime ? msg.meta.refTime.replace("T", " ").slice(0, 16) : "GFS";
-  document.getElementById("statCycle").textContent = `${refShort} F${String(msg.meta?.fhr ?? 0).padStart(3, "0")}`;
+function updateTimeNavUI() {
+  const n = state.frames.length;
+  if (n === 0) {
+    timeNavBar.classList.add("hidden");
+    clearFramesBtn.classList.add("hidden");
+    timeHud.classList.add("hidden");
+    exportGeoBtn.disabled = true;
+    exportKmlBtn.disabled = true;
+    exportPngBtn.disabled = true;
+    return;
+  }
+
+  clearFramesBtn.classList.remove("hidden");
+  timeHud.classList.remove("hidden");
+  exportGeoBtn.disabled = false;
+  exportKmlBtn.disabled = false;
+  exportPngBtn.disabled = false;
+
+  // Always show sleek time navigation bar when >= 2 frames are loaded (or show compact badge when 1)
+  if (n >= 2) {
+    timeNavBar.classList.remove("hidden");
+  } else {
+    timeNavBar.classList.add("hidden");
+  }
+
+  timeSlider.min = "0";
+  timeSlider.max = String(Math.max(0, n - 1));
+  timeSlider.value = String(state.activeIdx);
+  prevFrameBtn.disabled = n < 2;
+  nextFrameBtn.disabled = n < 2;
+  playFrameBtn.disabled = n < 2;
+  frameCounter.textContent = `${state.activeIdx + 1} / ${n}`;
+
+  timeTicks.innerHTML = "";
+  state.frames.forEach((f, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `time-tick-btn${idx === state.activeIdx ? " active" : ""}`;
+    btn.textContent = f.ts.shortLabel;
+    btn.title = f.ts.label;
+    btn.addEventListener("click", () => {
+      stopPlayback();
+      selectFrame(idx);
+    });
+    timeTicks.appendChild(btn);
+  });
+}
+
+function syncActiveFrameUI() {
+  const frame = getActiveFrame();
+  if (!frame) {
+    for (const k of ALL_BOUNDARIES) {
+      const el = document.getElementById(`cnt_${k}`);
+      if (el) el.textContent = "0";
+    }
+    document.getElementById("statCycle").textContent = "—";
+    document.getElementById("statDecode").textContent = "—";
+    document.getElementById("statM8").textContent = "—";
+    document.getElementById("statM9").textContent = "—";
+    document.getElementById("statTotal").textContent = "—";
+    document.getElementById("statCount").textContent = "—";
+    updateTimeNavUI();
+    return;
+  }
+
+  const t = frame.result.telemetry;
+  timeHud.textContent = frame.ts.label;
+  document.getElementById("statCycle").textContent = `${frame.ts.fhrStr} · ${frame.ts.validUtc}`;
   document.getElementById("statDecode").textContent = `${(t.decodeMs / 1000).toFixed(2)}s (${t.recordsDecoded} rec)`;
   document.getElementById("statM8").textContent = `${(t.m8InferMs / 1000).toFixed(2)}s`;
   document.getElementById("statM9").textContent = `${t.m9InferMs} ms`;
   document.getElementById("statTotal").textContent = `${(t.totalMs / 1000).toFixed(2)}s`;
 
-  // Precompute 4 hPa MSLP isobars & PWAT raster
-  state.isobars = extractIsobarSegments(msg.mslp1, 181, 360, 90, 1.0, 1.0, 4);
-  state.pwatOffscreen = buildRasterCanvas(msg.pwat05, msg.gridH, msg.gridW, (v) => {
-    if (v < 22) return [0, 0, 0, 0];
-    const f = Math.min(1, (v - 22) / 48);
-    // Smooth cyan-teal-indigo PWAT ramp
-    const r = Math.round(14 + (1 - f) * 30);
-    const g = Math.round(165 - f * 85);
-    const b = Math.round(215 + f * 35);
-    const a = Math.round(35 + f * 125);
-    return [r, g, b, a];
-  });
-  rebuildHeatmapCanvas();
-  recomputeVectors();
-
-  exportGeoBtn.disabled = false;
-  exportPngBtn.disabled = false;
+  let totalFeats = 0;
+  for (const k of ALL_BOUNDARIES) {
+    const c = frame.polylines[k]?.length || 0;
+    totalFeats += c;
+    const el = document.getElementById(`cnt_${k}`);
+    if (el) el.textContent = String(c);
+  }
+  document.getElementById("statCount").textContent = `${totalFeats} lines`;
+  updateTimeNavUI();
 }
 
-// --- Main Map Renderer ---
+function selectFrame(idx) {
+  if (state.frames.length === 0) return;
+  state.activeIdx = ((idx % state.frames.length) + state.frames.length) % state.frames.length;
+  const f = getActiveFrame();
+  if (state.heatmapClass !== "none" && !f.heatOffscreen) rebuildHeatmapForFrame(f);
+  syncActiveFrameUI();
+  renderMap();
+}
+
+function onAnalysisResult(msg) {
+  const ts = formatGfsTimestamps(msg.meta?.refTime, msg.meta?.fhr ?? 0);
+  const pwatOffscreen = buildRasterCanvas(msg.pwat05, msg.gridH, msg.gridW, (v) => {
+    if (v < 22) return [0, 0, 0, 0];
+    const f = Math.min(1, (v - 22) / 48);
+    return [Math.round(14 + (1 - f) * 30), Math.round(165 - f * 85), Math.round(215 + f * 35), Math.round(35 + f * 125)];
+  });
+
+  const frame = {
+    id: `${ts.runIso}_${ts.fhr}`,
+    ts,
+    result: msg,
+    isobars: extractIsobarSegments(msg.mslp1, 181, 360, 90, 1.0, 1.0, 4),
+    pwatOffscreen,
+    heatOffscreen: null,
+    polylines: {},
+    geojson: null,
+  };
+  vectorizeFrame(frame);
+  if (state.heatmapClass !== "none") rebuildHeatmapForFrame(frame);
+
+  // Replace if same run+fhr already loaded; otherwise append (cap at MAX_FRAMES = 4)
+  const existingIdx = state.frames.findIndex((x) => x.id === frame.id);
+  if (existingIdx >= 0) {
+    state.frames[existingIdx] = frame;
+  } else {
+    if (state.frames.length >= MAX_FRAMES) state.frames.shift();
+    state.frames.push(frame);
+  }
+  state.frames.sort((a, b) => a.ts.validMs - b.ts.validMs);
+  state.activeIdx = state.frames.findIndex((x) => x.id === frame.id);
+
+  setProgress(100, `Complete! ${ts.shortLabel} (${(msg.telemetry.totalMs / 1000).toFixed(1)}s on ${msg.telemetry.backend.toUpperCase()}) · ${state.frames.length}/${MAX_FRAMES} frames`);
+  syncActiveFrameUI();
+  renderMap();
+}
+
+// --- Main Map Renderer (also reused for PNG export with baked-in Legend & UTC Timestamp!) ---
+function drawWrappedRasterTo(targetCtx, rectW, rectH, scale, offCanvas, alpha = 1.0) {
+  if (!offCanvas) return;
+  const worldW = 360 * scale;
+  const worldH = 180 * scale;
+  const yTop = rectH * 0.5 - (90 - state.view.centerLat) * scale;
+  targetCtx.save();
+  targetCtx.globalAlpha = alpha;
+  targetCtx.imageSmoothingEnabled = true;
+  for (const shift of [-360, 0, 360]) {
+    const xLeft = rectW * 0.5 + (shift - state.view.centerLon) * scale;
+    if (xLeft + worldW < -10 || xLeft > rectW + 10) continue;
+    targetCtx.drawImage(offCanvas, xLeft, yTop, worldW, worldH);
+  }
+  targetCtx.restore();
+}
+
+function drawSceneToContext(targetCtx, rectW, rectH, includeExportOverlays = false) {
+  const frame = getActiveFrame();
+  const isDark = state.theme === "dark";
+  targetCtx.fillStyle = isDark ? "#0a1628" : "#e8f1f8";
+  targetCtx.fillRect(0, 0, rectW, rectH);
+
+  const scale = Math.min(rectW / 360.0, rectH / 172.0) * state.view.zoom;
+
+  const drawGeoLines = (lines, stroke, fill, lw) => {
+    for (const shift of [-360, 0, 360]) {
+      targetCtx.beginPath();
+      for (const pts of lines) {
+        if (pts.length < 2) continue;
+        let started = false, prevLon = null;
+        for (let i = 0; i < pts.length; i++) {
+          const lon = pts[i][0] + shift;
+          const lat = pts[i][1];
+          const x = rectW * 0.5 + (lon - state.view.centerLon) * scale;
+          const y = rectH * 0.5 - (lat - state.view.centerLat) * scale;
+          if (!started || (prevLon !== null && Math.abs(lon - prevLon) > 120)) {
+            targetCtx.moveTo(x, y);
+            started = true;
+          } else {
+            targetCtx.lineTo(x, y);
+          }
+          prevLon = lon;
+        }
+      }
+      if (fill) { targetCtx.fillStyle = fill; targetCtx.fill(); }
+      if (stroke) { targetCtx.strokeStyle = stroke; targetCtx.lineWidth = lw; targetCtx.stroke(); }
+    }
+  };
+
+  // 1. Land polygons
+  if (state.geo) drawGeoLines(state.geo.land, null, isDark ? "#17253d" : "#f3f4f6", 0);
+
+  // 2. PWAT & Probability Heatmaps
+  if (frame) {
+    if (state.showPwat && frame.pwatOffscreen) drawWrappedRasterTo(targetCtx, rectW, rectH, scale, frame.pwatOffscreen, 0.85);
+    if (state.heatmapClass !== "none" && frame.heatOffscreen) drawWrappedRasterTo(targetCtx, rectW, rectH, scale, frame.heatOffscreen, 0.72);
+  }
+
+  // 3. Graticule & Equator
+  if (state.showBorders) {
+    targetCtx.save();
+    targetCtx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(100, 116, 139, 0.22)";
+    targetCtx.lineWidth = 0.7;
+    targetCtx.beginPath();
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const y = rectH * 0.5 - (lat - state.view.centerLat) * scale;
+      targetCtx.moveTo(0, y); targetCtx.lineTo(rectW, y);
+    }
+    for (let lon = -360; lon <= 540; lon += 30) {
+      const x = rectW * 0.5 + (lon - state.view.centerLon) * scale;
+      if (x >= 0 && x <= rectW) { targetCtx.moveTo(x, 0); targetCtx.lineTo(x, rectH); }
+    }
+    targetCtx.stroke();
+    targetCtx.strokeStyle = isDark ? "rgba(56, 189, 248, 0.28)" : "rgba(30, 41, 59, 0.32)";
+    targetCtx.setLineDash([5, 5]);
+    const yEq = rectH * 0.5 - (0 - state.view.centerLat) * scale;
+    targetCtx.beginPath(); targetCtx.moveTo(0, yEq); targetCtx.lineTo(rectW, yEq); targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  // 4. Coastlines & borders
+  if (state.geo) {
+    if (state.showBorders) drawGeoLines(state.geo.borders, isDark ? "rgba(148, 163, 184, 0.22)" : "rgba(107, 114, 128, 0.35)", null, 0.7);
+    drawGeoLines(state.geo.coastlines, isDark ? "#64748b" : "#374151", null, 1.0);
+  }
+
+  // 5. 4 hPa MSLP Isobars
+  if (frame && state.showIsobars && frame.isobars.length > 0) {
+    targetCtx.save();
+    targetCtx.strokeStyle = isDark ? "rgba(203, 213, 225, 0.32)" : "rgba(71, 85, 105, 0.55)";
+    targetCtx.lineWidth = 0.85;
+    for (const shift of [-360, 0, 360]) {
+      targetCtx.beginPath();
+      for (const iso of frame.isobars) {
+        for (const s of iso.segs) {
+          const x0 = rectW * 0.5 + (s[0] + shift - state.view.centerLon) * scale;
+          const y0 = rectH * 0.5 - (s[1] - state.view.centerLat) * scale;
+          const x1 = rectW * 0.5 + (s[2] + shift - state.view.centerLon) * scale;
+          const y1 = rectH * 0.5 - (s[3] - state.view.centerLat) * scale;
+          if (Math.max(x0, x1) < -5 || Math.min(x0, x1) > rectW + 5) continue;
+          targetCtx.moveTo(x0, y0); targetCtx.lineTo(x1, y1);
+        }
+      }
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  // 6. All 9 Synoptic & Tropical Boundaries
+  if (frame) {
+    for (const code of ALL_BOUNDARIES) {
+      if (!state.visibleLayers[code]) continue;
+      const lines = frame.polylines[code];
+      if (!lines || lines.length === 0) continue;
+      const st = BOUNDARY_STYLE[code];
+      const lw = st.width * Math.min(1.35, Math.max(0.9, Math.sqrt(state.view.zoom * 0.7)));
+
+      for (const shift of [-360, 0, 360]) {
+        const trace = () => {
+          targetCtx.beginPath();
+          for (const pts of lines) {
+            let prevLon = null;
+            for (let i = 0; i < pts.length; i++) {
+              const lon = pts[i][0] + shift;
+              const lat = pts[i][1];
+              const x = rectW * 0.5 + (lon - state.view.centerLon) * scale;
+              const y = rectH * 0.5 - (lat - state.view.centerLat) * scale;
+              if (i === 0 || Math.abs(lon - prevLon) > 120) targetCtx.moveTo(x, y);
+              else targetCtx.lineTo(x, y);
+              prevLon = lon;
+            }
+          }
+        };
+        targetCtx.save();
+        targetCtx.lineCap = "round";
+        targetCtx.lineJoin = "round";
+        targetCtx.setLineDash(st.dash);
+        targetCtx.strokeStyle = isDark ? "rgba(7, 13, 25, 0.85)" : "rgba(255, 255, 255, 0.90)";
+        targetCtx.lineWidth = lw + 2.4;
+        trace(); targetCtx.stroke();
+
+        targetCtx.strokeStyle = st.color;
+        targetCtx.lineWidth = lw;
+        trace(); targetCtx.stroke();
+        targetCtx.restore();
+      }
+    }
+  }
+
+  // 7. Baked-in Briefing Legend & UTC Timestamp for PNG Export!
+  if (includeExportOverlays && frame) {
+    const pad = 14;
+    const panelBg = isDark ? "rgba(15, 23, 42, 0.90)" : "rgba(255, 255, 255, 0.93)";
+    const panelBorder = isDark ? "#334155" : "#94a3b8";
+    const textCol = isDark ? "#f1f5f9" : "#0f172a";
+
+    const roundBox = (x, y, w, h, r = 8) => {
+      targetCtx.beginPath();
+      targetCtx.roundRect(x, y, w, h, r);
+      targetCtx.fillStyle = panelBg;
+      targetCtx.fill();
+      targetCtx.strokeStyle = panelBorder;
+      targetCtx.lineWidth = 1;
+      targetCtx.stroke();
+    };
+
+    // Top-left Legend Bar (visible classes)
+    const activeCodes = ALL_BOUNDARIES.filter((k) => state.visibleLayers[k]);
+    targetCtx.save();
+    targetCtx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    const itemWidths = activeCodes.map((k) => 22 + targetCtx.measureText(`${k} ${BOUNDARY_STYLE[k].name}`).width + 14);
+    const maxRowW = rectW - 2 * pad;
+    const rows = [[]];
+    let curW = 14;
+    activeCodes.forEach((k, i) => {
+      if (curW + itemWidths[i] > maxRowW && rows[rows.length - 1].length > 0) {
+        rows.push([]);
+        curW = 14;
+      }
+      rows[rows.length - 1].push({ code: k, w: itemWidths[i] });
+      curW += itemWidths[i];
+    });
+    const legW = Math.min(maxRowW, Math.max(...rows.map((r) => 16 + r.reduce((a, b) => a + b.w, 0))));
+    const legH = 14 + rows.length * 22;
+    roundBox(pad, pad, legW, legH, 8);
+    rows.forEach((row, rIdx) => {
+      let cx = pad + 12;
+      const cy = pad + 18 + rIdx * 22;
+      for (const item of row) {
+        const st = BOUNDARY_STYLE[item.code];
+        targetCtx.save();
+        targetCtx.strokeStyle = st.color;
+        targetCtx.lineWidth = 3.2;
+        targetCtx.setLineDash(st.dash);
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx, cy);
+        targetCtx.lineTo(cx + 16, cy);
+        targetCtx.stroke();
+        targetCtx.restore();
+        targetCtx.fillStyle = textCol;
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillText(`${item.code} ${st.name}`, cx + 22, cy);
+        cx += item.w;
+      }
+    });
+
+    // Bottom-right UTC Timestamp Badge
+    const stampText = `FrontFinder AI  |  ${frame.ts.label}`;
+    targetCtx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    const tw = targetCtx.measureText(stampText).width;
+    const boxW = tw + 24;
+    const boxH = 32;
+    roundBox(rectW - pad - boxW, rectH - pad - boxH, boxW, boxH, 8);
+    targetCtx.fillStyle = textCol;
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText(stampText, rectW - pad - boxW + 12, rectH - pad - boxH / 2);
+    targetCtx.restore();
+  }
+}
+
 function renderMap() {
   const rect = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
@@ -2325,150 +2892,10 @@ function renderMap() {
     canvas.height = Math.round(rect.height * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const isDark = state.theme === "dark";
-  ctx.fillStyle = isDark ? "#0a1628" : "#e8f1f8";
-  ctx.fillRect(0, 0, rect.width, rect.height);
-
-  const scale = getScale();
-
-  // Helper to draw multi-copy wrapped lon/lat ring or line
-  const drawGeoLines = (lines, stroke, fill, lw) => {
-    for (const shift of [-360, 0, 360]) {
-      ctx.beginPath();
-      for (const pts of lines) {
-        if (pts.length < 2) continue;
-        let started = false;
-        let prevLon = null;
-        for (let i = 0; i < pts.length; i++) {
-          const lon = pts[i][0] + shift;
-          const lat = pts[i][1];
-          const x = rect.width * 0.5 + (lon - state.view.centerLon) * scale;
-          const y = rect.height * 0.5 - (lat - state.view.centerLat) * scale;
-          if (!started || (prevLon !== null && Math.abs(lon - prevLon) > 120)) {
-            ctx.moveTo(x, y);
-            started = true;
-          } else {
-            ctx.lineTo(x, y);
-          }
-          prevLon = lon;
-        }
-      }
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
-    }
-  };
-
-  // 1. Land polygons
-  if (state.geo) {
-    drawGeoLines(state.geo.land, null, isDark ? "#17253d" : "#f3f4f6", 0);
-  }
-
-  // 2. PWAT shading & Probability Heatmap rasters
-  if (state.showPwat && state.pwatOffscreen) drawWrappedRaster(state.pwatOffscreen, 0.85);
-  if (state.heatmapClass !== "none" && state.heatOffscreen) drawWrappedRaster(state.heatOffscreen, 0.72);
-
-  // 3. Graticule & Equator & Prime Meridian
-  if (state.showBorders) {
-    ctx.save();
-    ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(100, 116, 139, 0.22)";
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const y = rect.height * 0.5 - (lat - state.view.centerLat) * scale;
-      ctx.moveTo(0, y); ctx.lineTo(rect.width, y);
-    }
-    for (let lon = -360; lon <= 540; lon += 30) {
-      const x = rect.width * 0.5 + (lon - state.view.centerLon) * scale;
-      if (x >= 0 && x <= rect.width) { ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); }
-    }
-    ctx.stroke();
-
-    // Equator dashed
-    ctx.strokeStyle = isDark ? "rgba(56, 189, 248, 0.28)" : "rgba(30, 41, 59, 0.32)";
-    ctx.setLineDash([5, 5]);
-    const yEq = rect.height * 0.5 - (0 - state.view.centerLat) * scale;
-    ctx.beginPath(); ctx.moveTo(0, yEq); ctx.lineTo(rect.width, yEq); ctx.stroke();
-    ctx.restore();
-  }
-
-  // 4. Coastlines & country borders
-  if (state.geo) {
-    if (state.showBorders) {
-      drawGeoLines(state.geo.borders, isDark ? "rgba(148, 163, 184, 0.22)" : "rgba(107, 114, 128, 0.35)", null, 0.7);
-    }
-    drawGeoLines(state.geo.coastlines, isDark ? "#64748b" : "#374151", null, 1.0);
-  }
-
-  // 5. 4 hPa MSLP Isobars
-  if (state.showIsobars && state.isobars.length > 0) {
-    ctx.save();
-    ctx.strokeStyle = isDark ? "rgba(203, 213, 225, 0.32)" : "rgba(71, 85, 105, 0.55)";
-    ctx.lineWidth = 0.85;
-    for (const shift of [-360, 0, 360]) {
-      ctx.beginPath();
-      for (const iso of state.isobars) {
-        for (const s of iso.segs) {
-          const x0 = rect.width * 0.5 + (s[0] + shift - state.view.centerLon) * scale;
-          const y0 = rect.height * 0.5 - (s[1] - state.view.centerLat) * scale;
-          const x1 = rect.width * 0.5 + (s[2] + shift - state.view.centerLon) * scale;
-          const y1 = rect.height * 0.5 - (s[3] - state.view.centerLat) * scale;
-          if (Math.max(x0, x1) < -5 || Math.min(x0, x1) > rect.width + 5) continue;
-          ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-        }
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  // 6. All 9 Synoptic & Tropical Boundaries (with crisp contrast halo!)
-  for (const code of ALL_BOUNDARIES) {
-    if (!state.visibleLayers[code]) continue;
-    const lines = state.polylines[code];
-    if (!lines || lines.length === 0) continue;
-    const st = BOUNDARY_STYLE[code];
-    const lw = st.width * Math.min(1.35, Math.max(0.9, Math.sqrt(state.view.zoom * 0.7)));
-
-    for (const shift of [-360, 0, 360]) {
-      // Build path once per shift
-      const trace = () => {
-        ctx.beginPath();
-        for (const pts of lines) {
-          let prevLon = null;
-          for (let i = 0; i < pts.length; i++) {
-            const lon = pts[i][0] + shift;
-            const lat = pts[i][1];
-            const x = rect.width * 0.5 + (lon - state.view.centerLon) * scale;
-            const y = rect.height * 0.5 - (lat - state.view.centerLat) * scale;
-            if (i === 0 || Math.abs(lon - prevLon) > 120) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-            prevLon = lon;
-          }
-        }
-      };
-
-      // Halo stroke
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.setLineDash(st.dash);
-      ctx.strokeStyle = isDark ? "rgba(7, 13, 25, 0.85)" : "rgba(255, 255, 255, 0.90)";
-      ctx.lineWidth = lw + 2.4;
-      trace();
-      ctx.stroke();
-
-      // Foreground colored line
-      ctx.strokeStyle = st.color;
-      ctx.lineWidth = lw;
-      trace();
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
+  drawSceneToContext(ctx, rect.width, rect.height, false);
 }
 
-// --- Interactive Pan, Zoom & Cursor Probe ---
+// --- Interactive Pan, Zoom, Keyboard Arrows & Cursor Probe ---
 canvas.addEventListener("mousedown", (e) => {
   state.dragging = true;
   state.dragStart = { x: e.clientX, y: e.clientY, lon: state.view.centerLon, lat: state.view.centerLat };
@@ -2478,10 +2905,8 @@ window.addEventListener("mousemove", (e) => {
   const rect = canvas.getBoundingClientRect();
   if (state.dragging && state.dragStart) {
     const scale = getScale();
-    const dx = e.clientX - state.dragStart.x;
-    const dy = e.clientY - state.dragStart.y;
-    state.view.centerLon = state.dragStart.lon - dx / scale;
-    state.view.centerLat = Math.max(-75, Math.min(75, state.dragStart.lat + dy / scale));
+    state.view.centerLon = state.dragStart.lon - (e.clientX - state.dragStart.x) / scale;
+    state.view.centerLat = Math.max(-75, Math.min(75, state.dragStart.lat + (e.clientY - state.dragStart.y) / scale));
     renderMap();
     return;
   }
@@ -2491,8 +2916,9 @@ window.addEventListener("mousemove", (e) => {
   const [lon, lat] = screenToLonLat(sx, sy);
   if (Math.abs(lat) > 90) return;
 
-  if (!state.result) {
-    cursorHud.textContent = `Cursor: ${lat.toFixed(1)}°, ${lon.toFixed(1)}° | Drop a GFS .grib2 file or click Run Bundled GFS Sample`;
+  const frame = getActiveFrame();
+  if (!frame) {
+    cursorHud.textContent = `Cursor: ${lat.toFixed(1)}°, ${lon.toFixed(1)}° | Drop 1–4 GFS .grib2 files or click Bundled GFS Sample`;
     return;
   }
   const lon360 = ((lon % 360) + 360) % 360;
@@ -2501,11 +2927,11 @@ window.addEventListener("mousemove", (e) => {
   const idx = r2 * 720 + c2;
   const r1 = Math.max(0, Math.min(180, Math.round(90 - lat)));
   const c1 = Math.round(lon360) % 360;
-  const mslp = state.result.mslp1[r1 * 360 + c1];
-  const pwat = state.result.pwat05[idx];
+  const mslp = frame.result.mslp1[r1 * 360 + c1];
+  const pwat = frame.result.pwat05[idx];
 
   const probs = ALL_BOUNDARIES
-    .map((k) => [k, state.result.calMaps[k][idx]])
+    .map((k) => [k, frame.result.calMaps[k][idx]])
     .filter(([, v]) => v >= 0.10)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
@@ -2522,7 +2948,14 @@ canvas.addEventListener("wheel", (e) => {
   renderMap();
 }, { passive: false });
 
-// --- Controls & File Handlers ---
+window.addEventListener("keydown", (e) => {
+  if (state.frames.length < 2) return;
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+  if (e.key === "ArrowLeft") { stopPlayback(); selectFrame(state.activeIdx - 1); }
+  else if (e.key === "ArrowRight") { stopPlayback(); selectFrame(state.activeIdx + 1); }
+});
+
+// --- Controls & Multi-File Handlers (Up to 4 GRIB2 files!) ---
 function getRunOptions() {
   return {
     domain: domainSelect.value,
@@ -2531,36 +2964,57 @@ function getRunOptions() {
   };
 }
 
-async function handleFile(file) {
-  if (!file) return;
+async function handleFiles(fileList) {
+  const arr = Array.from(fileList || []).slice(0, MAX_FRAMES);
+  if (arr.length === 0) return;
+  stopPlayback();
   setBusy(true);
-  setProgress(2, `Reading ${file.name} (${(file.size / 1e6).toFixed(1)} MB)...`);
   try {
-    const res = await StandaloneEngine.runAnalysis(file, getRunOptions(), setProgress);
-    const isGpu = res.telemetry.backend === "webgpu";
-    backendPill.textContent = `Engine: ${res.telemetry.backend.toUpperCase()} (${StandaloneEngine.activePrecision.toUpperCase()})`;
-    backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
-    onAnalysisResult(res);
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      const prefix = arr.length > 1 ? `[File ${i + 1}/${arr.length}] ` : "";
+      setProgress(2, `${prefix}Reading ${f.name} (${(f.size / 1e6).toFixed(1)} MB)...`);
+      const res = await StandaloneEngine.runAnalysis(
+        f,
+        getRunOptions(),
+        (pct, txt) => setProgress(pct, prefix + txt)
+      );
+      const isGpu = res.telemetry.backend === "webgpu";
+      backendPill.textContent = `Engine: ${res.telemetry.backend.toUpperCase()} (${StandaloneEngine.activePrecision.toUpperCase()})`;
+      backendPill.className = `pill ${isGpu ? "pill-gpu" : "pill-wasm"}`;
+      onAnalysisResult(res);
+    }
   } catch (err) {
     console.error(err);
     setProgress(0, `Error: ${err.message || err}`);
-    setBusy(false);
     alert(`FrontFinder Offline Engine Error:
 ${err.message || err}`);
+  } finally {
+    setBusy(false);
   }
 }
 
-browseBtn.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+browseBtn.addEventListener("click", () => { fileInput.value = ""; fileInput.click(); });
+fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
 dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
 dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
 dropZone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropZone.classList.remove("drag-over");
-  if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+});
+
+clearFramesBtn.addEventListener("click", () => {
+  stopPlayback();
+  state.frames = [];
+  state.activeIdx = -1;
+  progressWrap.classList.add("hidden");
+  syncActiveFrameUI();
+  renderMap();
 });
 
 demoBtn.addEventListener("click", async () => {
+  stopPlayback();
   setBusy(true);
   setProgress(1, "Loading bundled real NOAA GFS 2026-12-01 18Z sample (file:// offline)...");
   try {
@@ -2575,9 +3029,25 @@ demoBtn.addEventListener("click", async () => {
   } catch (err) {
     console.error(err);
     setProgress(0, `Error: ${err.message || err}`);
-    setBusy(false);
     alert(`FrontFinder Offline Engine Error:
 ${err.message || err}`);
+  } finally {
+    setBusy(false);
+  }
+});
+
+// Time Slider & Prev/Next/Play-Pause
+prevFrameBtn.addEventListener("click", () => { stopPlayback(); selectFrame(state.activeIdx - 1); });
+nextFrameBtn.addEventListener("click", () => { stopPlayback(); selectFrame(state.activeIdx + 1); });
+timeSlider.addEventListener("input", () => { stopPlayback(); selectFrame(Number(timeSlider.value)); });
+playFrameBtn.addEventListener("click", () => {
+  if (state.frames.length < 2) return;
+  if (state.playTimer) {
+    stopPlayback();
+  } else {
+    playFrameBtn.textContent = "⏸";
+    playFrameBtn.classList.add("playing");
+    state.playTimer = setInterval(() => selectFrame(state.activeIdx + 1), 900);
   }
 });
 
@@ -2586,8 +3056,7 @@ document.querySelectorAll(".preset-btn").forEach((btn) => {
     document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     const p = PRESETS[btn.dataset.preset];
-    state.view = { ...p };
-    renderMap();
+    if (p) { state.view = { ...p }; renderMap(); }
   });
 });
 
@@ -2615,7 +3084,7 @@ document.getElementById("allOffBtn").addEventListener("click", () => {
 thrOffsetSlider.addEventListener("input", () => {
   state.thresholdOffset = Number(thrOffsetSlider.value);
   thrOffsetVal.textContent = (state.thresholdOffset >= 0 ? "+" : "") + state.thresholdOffset.toFixed(2);
-  recomputeVectors();
+  recomputeVectorsAll();
 });
 chkIsobars.addEventListener("change", () => { state.showIsobars = chkIsobars.checked; renderMap(); });
 chkPwat.addEventListener("change", () => { state.showPwat = chkPwat.checked; renderMap(); });
@@ -2623,23 +3092,54 @@ chkBorders.addEventListener("change", () => { state.showBorders = chkBorders.che
 themeSelect.addEventListener("change", () => { state.theme = themeSelect.value; renderMap(); });
 heatmapSelect.addEventListener("change", () => {
   state.heatmapClass = heatmapSelect.value;
-  rebuildHeatmapCanvas();
+  for (const f of state.frames) rebuildHeatmapForFrame(f);
   renderMap();
 });
 
+// --- Exports: GeoJSON (with timestamp + legend), KML (colors + legend + timestamp), PNG (baked-in legend + timestamp) ---
 exportGeoBtn.addEventListener("click", () => {
-  if (!state.geojson) return;
-  const blob = new Blob([JSON.stringify(state.geojson, null, 2)], { type: "application/geo+json" });
+  const frame = getActiveFrame();
+  if (!frame || !frame.geojson) return;
+  const filtered = {
+    ...frame.geojson,
+    metadata: {
+      ...frame.geojson.metadata,
+      visible_layers: ALL_BOUNDARIES.filter((k) => state.visibleLayers[k]),
+    },
+    features: frame.geojson.features.filter((f) => state.visibleLayers[f.properties.boundary_code]),
+  };
+  const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/geo+json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `frontfinder_offline_9boundary_${(state.result?.meta?.refTime || "gfs").replace(/[:T]/g, "_")}.geojson`;
+  a.download = `frontfinder_${frame.ts.fileTag}.geojson`;
+  a.click();
+});
+
+exportKmlBtn.addEventListener("click", () => {
+  const frame = getActiveFrame();
+  if (!frame || !frame.geojson) return;
+  const kmlText = buildKmlFromGeoJson(frame.geojson, state.visibleLayers);
+  const blob = new Blob([kmlText], { type: "application/vnd.google-earth.kml+xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `frontfinder_${frame.ts.fileTag}.kml`;
   a.click();
 });
 
 exportPngBtn.addEventListener("click", () => {
+  const frame = getActiveFrame();
+  if (!frame) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleOut = 2; // Crisp 2x retina export
+  const off = document.createElement("canvas");
+  off.width = Math.round(rect.width * scaleOut);
+  off.height = Math.round(rect.height * scaleOut);
+  const octx = off.getContext("2d");
+  octx.setTransform(scaleOut, 0, 0, scaleOut, 0, 0);
+  drawSceneToContext(octx, rect.width, rect.height, true);
   const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
-  a.download = `frontfinder_offline_map_${(state.result?.meta?.refTime || "gfs").replace(/[:T]/g, "_")}.png`;
+  a.href = off.toDataURL("image/png");
+  a.download = `frontfinder_${frame.ts.fileTag}.png`;
   a.click();
 });
 

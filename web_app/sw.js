@@ -1,4 +1,4 @@
-const CACHE_NAME = "frontfinder-offline-v4c";
+const CACHE_NAME = "frontfinder-offline-v4d";
 const CORE_ASSETS = [
   "./",
   "./index.html",

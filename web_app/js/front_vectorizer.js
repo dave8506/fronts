@@ -250,13 +250,163 @@ function traceSkeleton(skel, H, W) {
   return paths;
 }
 
+export function formatGfsTimestamps(refTime, fhr = 0) {
+  const fhrNum = Number.isFinite(Number(fhr)) ? Math.round(Number(fhr)) : 0;
+  const fhrStr = `F${String(fhrNum).padStart(3, "0")}`;
+  let baseDate = null;
+  if (refTime) {
+    const d = new Date(refTime);
+    if (!Number.isNaN(d.getTime())) baseDate = d;
+  }
+  if (!baseDate) {
+    return {
+      runUtc: "Unknown UTC",
+      validUtc: "Unknown UTC",
+      runIso: "",
+      validIso: "",
+      fhr: fhrNum,
+      fhrStr,
+      label: `Run: Unknown | ${fhrStr} | Valid: Unknown`,
+      shortLabel: fhrStr,
+      fileTag: `gfs_${fhrStr}`,
+      validMs: fhrNum * 3600000,
+    };
+  }
+  const fmtZ = (d) =>
+    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")} ${String(d.getUTCHours()).padStart(2, "0")}Z`;
+  const fmtCompact = (d) =>
+    `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}_${String(d.getUTCHours()).padStart(2, "0")}Z`;
+  const validDate = new Date(baseDate.getTime() + fhrNum * 3600000);
+  const runUtc = fmtZ(baseDate);
+  const validUtc = fmtZ(validDate);
+  return {
+    runUtc,
+    validUtc,
+    runIso: baseDate.toISOString(),
+    validIso: validDate.toISOString(),
+    fhr: fhrNum,
+    fhrStr,
+    label: `Run: ${runUtc} | ${fhrStr} | Valid: ${validUtc}`,
+    shortLabel: `${fhrStr} (${String(validDate.getUTCHours()).padStart(2, "0")}Z)`,
+    fileTag: `${fmtCompact(baseDate)}_${fhrStr}`,
+    validMs: validDate.getTime(),
+  };
+}
+
+function hexToKmlColor(hex, alphaHex = "ff") {
+  const h = hex.replace("#", "").padStart(6, "0");
+  const rr = h.slice(0, 2);
+  const gg = h.slice(2, 4);
+  const bb = h.slice(4, 6);
+  return `${alphaHex}${bb}${gg}${rr}`.toLowerCase();
+}
+
+function escapeXml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Build a complete Google Earth / GIS `.kml` document preserving exact boundary colors,
+ * UTC timestamps (<TimeStamp>), per-class folders, and a rich HTML color-swatch Legend card.
+ */
+export function buildKmlFromGeoJson(geojson, visibleLayers = null) {
+  const meta = geojson.metadata || {};
+  const tsLabel = meta.timestamp_label || "FrontFinder AI Global Analysis";
+  const validIso = meta.valid_time_utc || "";
+  const features = (geojson.features || []).filter((f) => {
+    const code = f.properties?.boundary_code;
+    return !visibleLayers || visibleLayers[code] !== false;
+  });
+
+  // Group features by boundary_code
+  const byCode = {};
+  for (const code of ALL_BOUNDARIES) byCode[code] = [];
+  for (const f of features) {
+    const c = f.properties?.boundary_code;
+    if (byCode[c]) byCode[c].push(f);
+  }
+
+  // Build HTML legend table for Document description (visible in Google Earth & GIS tools)
+  const legendRows = ALL_BOUNDARIES.map((code) => {
+    const st = BOUNDARY_STYLE[code];
+    const cnt = byCode[code].length;
+    const styleLabel = st.dash.length ? "dashed" : "solid";
+    return `<tr><td style="padding:3px 6px;"><span style="display:inline-block;width:24px;height:4px;background:${st.color};vertical-align:middle;border-radius:2px;"></span></td><td style="padding:3px 6px;"><b>${code}</b></td><td style="padding:3px 6px;">${st.name} (${styleLabel})</td><td style="padding:3px 6px;text-align:right;">${cnt}</td></tr>`;
+  }).join("");
+
+  const descHtml = `<div style="font-family:sans-serif;font-size:12px;">
+    <h3 style="margin:0 0 4px 0;">FrontFinder AI — 9-Boundary Synoptic &amp; Tropical Analysis</h3>
+    <p style="margin:0 0 8px 0;"><b>${escapeXml(tsLabel)}</b></p>
+    <table style="border-collapse:collapse;font-size:11px;">
+      <thead><tr style="border-bottom:1px solid #999;"><th>Color</th><th>Code</th><th>Boundary Type</th><th>Lines</th></tr></thead>
+      <tbody>${legendRows}</tbody>
+    </table>
+  </div>`;
+
+  const stylesXml = ALL_BOUNDARIES.map((code) => {
+    const st = BOUNDARY_STYLE[code];
+    const kmlCol = hexToKmlColor(st.color, "ff");
+    const width = (st.width * 1.35).toFixed(1);
+    return `  <Style id="style_${code}">
+    <LineStyle>
+      <color>${kmlCol}</color>
+      <width>${width}</width>
+    </LineStyle>
+  </Style>`;
+  }).join("\n");
+
+  const foldersXml = ALL_BOUNDARIES.map((code) => {
+    const list = byCode[code];
+    if (list.length === 0) return "";
+    const st = BOUNDARY_STYLE[code];
+    const pms = list.map((feat, idx) => {
+      const p = feat.properties || {};
+      const coords = (feat.geometry?.coordinates || [])
+        .map(([lon, lat]) => `${lon},${lat},0`)
+        .join(" ");
+      const tsTag = validIso ? `      <TimeStamp><when>${escapeXml(validIso)}</when></TimeStamp>\n` : "";
+      return `    <Placemark>
+      <name>${escapeXml(`${code} #${idx + 1} (${p.length_km ?? 0} km)`)}</name>
+      <description><![CDATA[<b>${escapeXml(st.name)} (${code})</b><br/>${escapeXml(tsLabel)}<br/>Length: ${p.length_km ?? 0} km | Max Cal Prob: ${Math.round((p.max_prob_cal ?? 0) * 100)}% | Model: ${escapeXml(p.source_model || st.source)}]]></description>
+${tsTag}      <styleUrl>#style_${code}</styleUrl>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coords}</coordinates>
+      </LineString>
+    </Placemark>`;
+    }).join("\n");
+
+    return `  <Folder>
+    <name>${escapeXml(`${code} — ${st.name} (${list.length})`)}</name>
+${pms}
+  </Folder>`;
+  }).filter(Boolean).join("\n");
+
+  const docTs = validIso ? `  <TimeStamp><when>${escapeXml(validIso)}</when></TimeStamp>\n` : "";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>${escapeXml(`FrontFinder AI | ${tsLabel}`)}</name>
+  <description><![CDATA[${descHtml}]]></description>
+${docTs}${stylesXml}
+${foldersXml}
+</Document>
+</kml>
+`;
+}
+
 /**
  * Vectorize all 9 boundary probability grids (on 0.5-deg display grid: 361 x 720 for ultra-fast interactive re-thresholding!)
- * into smoothed polylines + RFC 7946 GeoJSON FeatureCollection.
+ * into smoothed polylines + RFC 7946 GeoJSON FeatureCollection with UTC timestamps & legend metadata.
  */
 export function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart, dLat, dLon, thresholds, metaInfo) {
   const polylines = {};
   const features = [];
+  const ts = formatGfsTimestamps(metaInfo?.refTime, metaInfo?.fhr ?? 0);
 
   for (const code of ALL_BOUNDARIES) {
     polylines[code] = [];
@@ -316,16 +466,28 @@ export function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart
             boundary_name: st.name,
             source_model: st.source,
             stroke: st.color,
+            line_style: st.dash.length ? "dashed" : "solid",
             length_km: Math.round(lenKm),
             max_prob_cal: Number(maxCal.toFixed(3)),
             mean_prob_cal: Number((sumCal / p.length).toFixed(3)),
-            init_time_utc: metaInfo?.refTime || "",
-            forecast_hour: metaInfo?.fhr ?? 0,
+            run_time_utc: ts.runIso,
+            valid_time_utc: ts.validIso,
+            forecast_hour: ts.fhr,
+            timestamp_label: ts.label,
           },
         });
       }
     }
   }
+
+  const legend = ALL_BOUNDARIES.map((code) => ({
+    code,
+    name: BOUNDARY_STYLE[code].name,
+    color: BOUNDARY_STYLE[code].color,
+    line_style: BOUNDARY_STYLE[code].dash.length ? "dashed" : "solid",
+    source_model: BOUNDARY_STYLE[code].source,
+    count: polylines[code].length,
+  }));
 
   return {
     polylines,
@@ -333,9 +495,12 @@ export function vectorizeAll9Boundaries(rawProbMaps, calProbMaps, H, W, latStart
       type: "FeatureCollection",
       metadata: {
         generator: "FrontFinder AI Offline Browser PWA (model_8_lite + model_9_trop)",
-        init_time_utc: metaInfo?.refTime || "",
-        forecast_hour: metaInfo?.fhr ?? 0,
+        run_time_utc: ts.runIso,
+        valid_time_utc: ts.validIso,
+        forecast_hour: ts.fhr,
+        timestamp_label: ts.label,
         boundary_classes: ALL_BOUNDARIES,
+        legend,
       },
       features,
     },

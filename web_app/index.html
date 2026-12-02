@@ -15,14 +15,16 @@
         <div class="brand-icon">FF</div>
         <div>
           <h1>FrontFinder AI <span class="badge-phase">Offline Browser v4</span></h1>
-          <p class="subtitle">Zero-Server Client-Side GRIB2 Decoder · Pure-2D WebGPU/WASM ONNX · 9 Global Boundaries</p>
+          <p class="subtitle">Zero-Server GRIB2 Decoder · WebGPU/WASM ONNX · 9 Global Boundaries</p>
         </div>
       </div>
 
       <div class="region-presets" role="group" aria-label="Map Region Presets">
         <button class="preset-btn active" data-preset="global">Global</button>
         <button class="preset-btn" data-preset="conus">CONUS</button>
+        <button class="preset-btn" data-preset="americas">C/S America</button>
         <button class="preset-btn" data-preset="europe">Europe (0°)</button>
+        <button class="preset-btn" data-preset="mideast">Middle East</button>
         <button class="preset-btn" data-preset="tropical">Tropical Belt</button>
         <button class="preset-btn" data-preset="australia">Australia / SH</button>
       </div>
@@ -37,17 +39,20 @@
     <div class="workspace">
       <!-- Left Sidebar -->
       <aside class="sidebar">
-        <!-- Drag-and-Drop GRIB2 Input -->
+        <!-- Drag-and-Drop GRIB2 Input (up to 4 files!) -->
         <section class="panel">
-          <div class="panel-title">1. Load GFS GRIB2 File (Offline)</div>
+          <div class="panel-title-row">
+            <span class="panel-title">1. Load GFS GRIB2 Files (Up to 4)</span>
+            <button id="clearFramesBtn" class="link-btn hidden" type="button">Clear All</button>
+          </div>
           <div id="dropZone" class="drop-zone">
             <div class="drop-icon">📂</div>
-            <div class="drop-main">Drop any NOAA GFS <code>.grib2</code> file here</div>
+            <div class="drop-main">Drop 1–4 NOAA GFS <code>.grib2</code> files here</div>
             <div class="drop-sub">Supports 27 MB subsets &amp; full 524 MB GFS (Template 5.0 / 5.2 / 5.3) — stays 100% on your device</div>
-            <input id="fileInput" type="file" accept=".grib2,.grb2,.grb,.bin" hidden />
+            <input id="fileInput" type="file" accept=".grib2,.grb2,.grb,.bin" multiple hidden />
             <div class="drop-actions">
-              <button id="browseBtn" class="btn btn-primary" type="button">Browse GRIB2</button>
-              <button id="demoBtn" class="btn btn-accent" type="button">Run Bundled GFS Sample</button>
+              <button id="browseBtn" class="btn btn-primary" type="button">Browse GRIB2 (1–4)</button>
+              <button id="demoBtn" class="btn btn-accent" type="button">Bundled GFS Sample</button>
             </div>
           </div>
 
@@ -55,29 +60,29 @@
             <label>
               <span>Coverage</span>
               <select id="domainSelect">
-                <option value="global" selected>Global NH + SH (90°S–90°N)</option>
-                <option value="nh">Fast NH + Tropics (36°S–90°N)</option>
+                <option value="global" selected>Global (NH + SH)</option>
+                <option value="nh">NH + Tropics Only</option>
               </select>
             </label>
             <label>
               <span>Inference Backend</span>
               <select id="backendSelect">
-                <option value="auto" selected>Auto (WebGPU → WASM)</option>
-                <option value="wasm">CPU Only (WASM SIMD)</option>
+                <option value="auto" selected>Auto (WebGPU/WASM)</option>
+                <option value="wasm">CPU Only (WASM)</option>
               </select>
             </label>
             <label>
               <span>Tile Stride</span>
               <select id="strideSelect">
-                <option value="96" selected>Fast (s96, 25% overlap)</option>
-                <option value="64">Smooth (s64, 50% overlap)</option>
+                <option value="96" selected>Fast (s96)</option>
+                <option value="64">Smooth (s64)</option>
               </select>
             </label>
             <label>
-              <span>Theme</span>
+              <span>Map Theme</span>
               <select id="themeSelect">
                 <option value="dark" selected>Dark Cockpit</option>
-                <option value="light">Light Synoptic Chart</option>
+                <option value="light">Light Synoptic</option>
               </select>
             </label>
           </div>
@@ -141,7 +146,7 @@
         <section class="panel">
           <div class="panel-title">4. Hardware Telemetry &amp; Export</div>
           <div id="telemetryGrid" class="telemetry-grid">
-            <div class="stat"><span>Cycle / FHR</span><strong id="statCycle">—</strong></div>
+            <div class="stat"><span>Run / Valid UTC</span><strong id="statCycle">—</strong></div>
             <div class="stat"><span>GRIB2 Decode</span><strong id="statDecode">—</strong></div>
             <div class="stat"><span>model_8_lite</span><strong id="statM8">—</strong></div>
             <div class="stat"><span>model_9_trop</span><strong id="statM9">—</strong></div>
@@ -149,8 +154,9 @@
             <div class="stat"><span>Features Found</span><strong id="statCount">—</strong></div>
           </div>
           <div class="export-actions">
-            <button id="exportGeoBtn" class="btn btn-secondary" type="button" disabled>Export GeoJSON</button>
-            <button id="exportPngBtn" class="btn btn-secondary" type="button" disabled>Save Map PNG</button>
+            <button id="exportGeoBtn" class="btn btn-secondary" type="button" disabled>GeoJSON</button>
+            <button id="exportKmlBtn" class="btn btn-secondary" type="button" disabled>KML</button>
+            <button id="exportPngBtn" class="btn btn-secondary" type="button" disabled>Map PNG</button>
           </div>
         </section>
       </aside>
@@ -166,17 +172,34 @@
           <button id="resetViewBtn" title="Reset Global View" type="button">⟲</button>
         </div>
 
-        <!-- Floating Live Cursor Meteorological Probe -->
-        <div id="cursorHud" class="cursor-hud">
-          Drag to pan · Scroll to zoom · Drop a GFS <code>.grib2</code> file or click <strong>Run Bundled GFS Sample</strong>
+        <!-- Floating Map Legend (top-left) -->
+        <div id="mapLegend" class="map-legend"></div>
+
+        <!-- Floating Multi-Frame Time Navigation Bar (bottom-center, visible when >=1 frame loaded) -->
+        <div id="timeNavBar" class="time-nav hidden" aria-label="Forecast Time Navigation">
+          <button id="prevFrameBtn" class="nav-icon-btn" title="Previous Timestamp (Left Arrow)" type="button">◀</button>
+          <button id="playFrameBtn" class="nav-icon-btn" title="Play / Pause Loop" type="button">▶</button>
+          <button id="nextFrameBtn" class="nav-icon-btn" title="Next Timestamp (Right Arrow)" type="button">▶</button>
+          <div class="time-slider-wrap">
+            <input id="timeSlider" type="range" min="0" max="0" step="1" value="0" />
+            <div id="timeTicks" class="time-ticks"></div>
+          </div>
+          <span id="frameCounter" class="frame-counter">1 / 1</span>
         </div>
 
-        <!-- Floating Map Legend -->
-        <div id="mapLegend" class="map-legend"></div>
+        <!-- Floating Live Cursor Meteorological Probe (bottom-left) -->
+        <div id="cursorHud" class="cursor-hud">
+          Drag to pan · Scroll to zoom · Drop 1–4 GFS <code>.grib2</code> files or click <strong>Bundled GFS Sample</strong>
+        </div>
+
+        <!-- Floating UTC Model Timestamp HUD (bottom-right) -->
+        <div id="timeHud" class="time-hud hidden">
+          Run: — | F— | Valid: —
+        </div>
       </main>
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=4c"></script>
+  <script type="module" src="./js/app.js?v=4d"></script>
 </body>
 </html>
