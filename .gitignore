@@ -103,6 +103,7 @@ celerybeat.pid
 
 # Environments
 .env
+.cloudflare_portal.env
 .venv
 env/
 venv/

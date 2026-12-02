@@ -1,0 +1,30 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "frontfinder-portal",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "FORECAST_KV",
+      "id": "de5737b0d34e4be7b116a7ea010ead4d"
+    }
+  ]
+  // Secrets configured via Cloudflare Secrets API (never committed to git):
+  //   PORTAL_PASSWORD  - Remote portal login passcode
+  //   SESSION_SECRET   - 256-bit HMAC-SHA256 signing key for session cookies
+  //   UPLOAD_TOKEN     - 256-bit Bearer token for publish_to_cloudflare.py
+}
