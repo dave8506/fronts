@@ -74,6 +74,7 @@ def create_shareable_zip(repo_root: Path, include_demo: bool = True, out_name: s
 
     files_to_pack = [
         (web / "FrontFinder_Standalone.html", f"{root_folder}/FrontFinder_Standalone.html"),
+        (web / "FrontFinder_User_Guide.html", f"{root_folder}/FrontFinder_User_Guide.html"),
         (web / "vendor" / "ort" / "ort.all.min.js", f"{root_folder}/vendor/ort/ort.all.min.js"),
         (web / "standalone_assets" / "ort_jsep_payload.js", f"{root_folder}/standalone_assets/ort_jsep_payload.js"),
         (web / "standalone_assets" / "models_payload.js", f"{root_folder}/standalone_assets/models_payload.js"),

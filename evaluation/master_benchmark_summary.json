@@ -1,0 +1,206 @@
+{
+  "models": {
+    "Justin_2024_Paper": {
+      "phase": "Literature Baseline",
+      "arch": "3D U-Net 3+ (ERA5, 12 vars)",
+      "params": 1850000,
+      "boundaries": 4,
+      "csi_250km_conus": {
+        "CF": 0.6,
+        "WF": 0.43,
+        "SF": 0.48,
+        "OF": 0.45
+      },
+      "disk_mb_best": null,
+      "cpu_ms_tile": null
+    },
+    "model_7": {
+      "phase": "Phase 0 / Phase 1",
+      "arch": "3D U-Net 3+ (GFS, 12 vars, 5 lvls = 60 ch)",
+      "params": 1852341,
+      "boundaries": 4,
+      "csi_250km_conus": {
+        "CF": 0.646,
+        "WF": 0.353,
+        "SF": 0.488,
+        "OF": 0.637
+      },
+      "ece_250km_before": {
+        "CF": 0.229,
+        "WF": 0.292,
+        "SF": 0.36,
+        "OF": 0.277
+      },
+      "ece_250km_after": {
+        "CF": 0.023,
+        "WF": 0.039,
+        "SF": 0.012,
+        "OF": 0.021
+      },
+      "disk_mb_h5": 22.5,
+      "disk_mb_fp16": 3.79,
+      "disk_mb_int8": 2.03,
+      "cpu_ms_tile_int8": 176.9
+    },
+    "model_8": {
+      "phase": "Phase 2",
+      "arch": "3D U-Net 3+ (GFS, 18 vars incl. div/vort/lap/gradTd/6h = 90 ch)",
+      "params": 1858488,
+      "boundaries": 7,
+      "csi_250km_conus_jd": {
+        "CF": 0.768,
+        "WF": 0.552,
+        "SF": 0.645,
+        "OF": 0.793,
+        "TROF": 0.666,
+        "DL": 0.883,
+        "TT": 0.314
+      },
+      "csi_250km_conus_3s": {
+        "CF": 0.786,
+        "WF": 0.54,
+        "SF": 0.653,
+        "OF": 0.765,
+        "TROF": 0.666,
+        "DL": 0.883,
+        "TT": 0.314
+      },
+      "csi_250km_dl_may": 0.949,
+      "disk_mb_fp32": 7.49,
+      "disk_mb_fp16": 3.81,
+      "disk_mb_int8": 2.04,
+      "cpu_ms_tile_int8": 207.9
+    },
+    "model_9_trop": {
+      "phase": "Phase 3",
+      "arch": "Pure-2D U-Net 3+ (36S-36N 0.5 deg, 16 tropical vars incl. PWAT & VVEL)",
+      "params": 620372,
+      "boundaries": 3,
+      "csi_220km_global": {
+        "ITCZ": 0.8946,
+        "MT": 0.9336,
+        "TT_global": 0.4322,
+        "TT_noaa_human": 0.4156
+      },
+      "ece_before": {
+        "ITCZ": 0.0486,
+        "MT": 0.02153,
+        "TT": 0.01135
+      },
+      "ece_after": {
+        "ITCZ": 0.0054,
+        "MT": 0.00119,
+        "TT": 0.00232
+      },
+      "disk_mb_fp32": 2.414,
+      "disk_mb_fp16": 1.254,
+      "disk_mb_int8": 0.76,
+      "cpu_ms_tile_fp32": 33.44,
+      "cpu_ms_tile_int8": 18.54
+    },
+    "model_8_lite": {
+      "phase": "Phase 4",
+      "arch": "Distilled Pure-2D U-Net 3+ (16 single-file vars x 5 lvls = 80 ch, WebGPU/WASM)",
+      "params": 631896,
+      "boundaries": 6,
+      "csi_250km_conus_jd": {
+        "CF": 0.6532,
+        "WF": 0.3855,
+        "SF": 0.5373,
+        "OF": 0.555,
+        "TROF": 0.5622
+      },
+      "csi_250km_conus_3s": {
+        "CF": 0.6624,
+        "WF": 0.3828,
+        "SF": 0.5373,
+        "OF": 0.5073,
+        "TROF": 0.5565
+      },
+      "csi_250km_full_3s": {
+        "CF": 0.6169,
+        "WF": 0.4772,
+        "SF": 0.4554,
+        "OF": 0.6078,
+        "TROF": 0.3949
+      },
+      "disk_mb_fp32": 2.458,
+      "disk_mb_fp16": 1.276,
+      "disk_mb_int8": 0.771,
+      "cpu_ms_tile_fp32": 20.03,
+      "cpu_ms_tile_int8": 13.29
+    }
+  },
+  "runtime_tiers": [
+    {
+      "name": "Phase 0 Regional TF GPU\n(model_7, 4 fronts)",
+      "scope": "NOAA Regional",
+      "boundaries": 4,
+      "sec_per_step": 17.8,
+      "peak_ram_gb": 2.0,
+      "model_mb": 22.5,
+      "needs_gpu": true,
+      "needs_server": true
+    },
+    {
+      "name": "Phase 1 Global TF GPU\n(model_7, 4 fronts)",
+      "scope": "Global NH+SH",
+      "boundaries": 4,
+      "sec_per_step": 49.0,
+      "peak_ram_gb": 2.01,
+      "model_mb": 22.5,
+      "needs_gpu": true,
+      "needs_server": true
+    },
+    {
+      "name": "Phase 1 Global ONNX CPU\n(model_7 INT8, s96)",
+      "scope": "Global NH+SH",
+      "boundaries": 4,
+      "sec_per_step": 28.5,
+      "peak_ram_gb": 1.65,
+      "model_mb": 2.03,
+      "needs_gpu": false,
+      "needs_server": false
+    },
+    {
+      "name": "Phase 3 Global v2 CPU\n(model_8+model_9, 9 bounds)",
+      "scope": "Global 9-Bound",
+      "boundaries": 9,
+      "sec_per_step": 40.32,
+      "peak_ram_gb": 2.79,
+      "model_mb": 4.45,
+      "needs_gpu": false,
+      "needs_server": false
+    },
+    {
+      "name": "Phase 4 Browser file:// WASM\n(Double-Click, 1-thread CPU)",
+      "scope": "Global 9-Bound",
+      "boundaries": 9,
+      "sec_per_step": 30.69,
+      "peak_ram_gb": 0.9,
+      "model_mb": 4.87,
+      "needs_gpu": false,
+      "needs_server": false
+    },
+    {
+      "name": "Phase 4 Browser PWA WASM\n(Multi-Thread CPU, No GPU)",
+      "scope": "Global 9-Bound",
+      "boundaries": 9,
+      "sec_per_step": 13.38,
+      "peak_ram_gb": 0.9,
+      "model_mb": 4.87,
+      "needs_gpu": false,
+      "needs_server": false
+    },
+    {
+      "name": "Phase 4 Browser WebGPU\n(FP16, Zero Server)",
+      "scope": "Global 9-Bound",
+      "boundaries": 9,
+      "sec_per_step": 12.98,
+      "peak_ram_gb": 0.7,
+      "model_mb": 2.53,
+      "needs_gpu": true,
+      "needs_server": false
+    }
+  ]
+}

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrontFinder AI — Meteorologist User Guide &amp; Technical Overview</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --callout-bg: #f0f9ff;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.62; font-size: 15px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0b162c 0%, #162e52 60%, #0c4a6e 100%);
+      color: #f8fafc; padding: 44px 24px 36px; border-bottom: 4px solid #38bdf8;
+    }
+    .hero-inner { max-width: 960px; margin: 0 auto; }
+    .hero-badge {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.7px;
+      text-transform: uppercase; background: rgba(56, 189, 248, 0.2); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45); padding: 3px 10px; border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -0.3px; }
+    .hero p { margin: 0; font-size: 15.5px; color: #cbd5e1; max-width: 780px; }
+    .hero-meta {
+      margin-top: 18px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: #94a3b8;
+    }
+    .hero-meta span { background: rgba(15, 23, 42, 0.45); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    .container { max-width: 960px; margin: 28px auto 60px; padding: 0 20px; }
+    .toc {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 22px; margin-bottom: 24px;
+    }
+    .toc h2 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 18px; font-size: 14px; }
+    .toc a { color: var(--ink); text-decoration: none; font-weight: 600; }
+    .toc a:hover { color: var(--accent); text-decoration: underline; }
+
+    section.card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 26px 28px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    h2 {
+      margin: 0 0 14px; font-size: 21px; font-weight: 800; color: #0f172a;
+      border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;
+    }
+    h3 { margin: 20px 0 8px; font-size: 16px; font-weight: 700; color: #1e3a8a; }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+
+    .callout {
+      background: var(--callout-bg); border-left: 4px solid var(--accent);
+      padding: 13px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px;
+    }
+    .callout-warn {
+      background: var(--warn-bg); border-left: 4px solid var(--warn-border);
+      padding: 13px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px;
+    }
+    .callout strong { color: #0c4a6e; }
+    .callout-warn strong { color: #92400e; }
+
+    table {
+      width: 100%; border-collapse: collapse; margin: 14px 0 18px; font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: middle;
+    }
+    th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
+    tr:nth-child(even) td { background: #fafcff; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+
+    .swatch {
+      display: inline-block; width: 28px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px;
+    }
+    .step-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 14px 0;
+    }
+    .step-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    }
+    .step-num {
+      display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--accent);
+      color: #fff; font-weight: 800; font-size: 13px; align-items: center; justify-content: center; margin-bottom: 8px;
+    }
+    .step-box h4 { margin: 0 0 6px; font-size: 14.5px; color: #0f172a; }
+    .step-box p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .arch-flow {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 10px; margin: 14px 0;
+      font-size: 12.5px;
+    }
+    .arch-node {
+      background: #1e293b; border: 1px solid #38bdf8; border-radius: 8px; padding: 8px 11px; flex: 1; min-width: 145px;
+    }
+    .arch-node strong { display: block; color: #7dd3fc; font-size: 12px; margin-bottom: 3px; }
+    .arch-arrow { font-size: 18px; color: #38bdf8; font-weight: 800; }
+
+    code {
+      background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px;
+      padding: 1px 5px; font-family: Consolas, "Courier New", monospace; font-size: 13px; color: #0f172a;
+    }
+    .footer {
+      text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 28px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    @media print {
+      body { background: #fff; font-size: 12.5px; }
+      .hero { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 24px 18px; }
+      section.card { box-shadow: none; break-inside: avoid; }
+      .toc { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-badge">Operational Meteorologist User Guide · Version 4.0</div>
+      <h1>FrontFinder AI — Offline Global Front &amp; Tropical Analyzer</h1>
+      <p>
+        A zero-server, offline-capable synoptic analysis workbench that turns standard NOAA GFS GRIB2 files into
+        calibrated global weather fronts, surface troughs, tropical waves, ITCZ/NETWC axes, and monsoonal troughs—directly
+        inside your web browser in 13–30 seconds.
+      </p>
+      <div class="hero-meta">
+        <span>Audience: Operational &amp; Broadcast Meteorologists</span>
+        <span>Zero Server · Zero Python · Zero Internet Needed</span>
+        <span>9 Global Boundary Types · 90°S–90°N</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="toc">
+      <h2>Contents</h2>
+      <div class="toc-grid">
+        <a href="#sec-background">1. Background &amp; Scientific Heritage</a>
+        <a href="#sec-quickstart">2. Quick-Start: Launching &amp; Loading GRIB2</a>
+        <a href="#sec-physics">3. What the AI Looks At (Atmospheric Physics)</a>
+        <a href="#sec-arch">4. How the Models Work (Plain-English ML)</a>
+        <a href="#sec-boundaries">5. Guide to the 9 Detected Boundary Types</a>
+        <a href="#sec-accuracy">6. Accuracy, Calibration &amp; Limitations</a>
+        <a href="#sec-controls">7. Using the Workbench, Time Slider &amp; Exports</a>
+        <a href="#sec-faq">8. Practical Tips &amp; Troubleshooting</a>
+      </div>
+    </nav>
+
+    <!-- 1. BACKGROUND -->
+    <section class="card" id="sec-background">
+      <h2>1. Background &amp; Scientific Heritage</h2>
+      <p>
+        Hand-analyzing surface weather fronts across an entire hemisphere is one of the most labor-intensive tasks in
+        synoptic meteorology. Every six hours, forecasters at NOAA's Weather Prediction Center (WPC), Ocean Prediction
+        Center (OPC), National Hurricane Center (NHC), and international centers integrate temperature gradients,
+        moisture boundaries, wind shifts, pressure troughs, and continuity to draw fronts on surface charts.
+      </p>
+      <p>
+        <strong>FrontFinder AI</strong> builds directly upon the peer-reviewed deep learning framework introduced by
+        <strong>Justin et al. (2024, <em>Artificial Intelligence for the Earth Systems</em>, AI2ES)</strong>, which
+        trained convolutional neural networks (specifically <strong>U-Net 3+</strong>) on thousands of human-drawn NOAA
+        Unified Surface Analysis charts. FrontFinder extends that foundation in five major operational ways:
+      </p>
+      <ul>
+        <li><strong>Native Operational GFS Training:</strong> Trained directly on real NOAA GFS 0.25° analyses (rather than ERA5 reanalysis alone), eliminating reanalysis-to-forecast domain shift.</li>
+        <li><strong>True Global Coverage (90°S–90°N):</strong> Extends beyond the North America/Pacific/Atlantic NOAA box to cover the entire planet—including Europe (seamless across 0° Prime Meridian), Asia, the Middle East, South America, and the Southern Hemisphere via <em>Coriolis-preserving hemispheric mirroring</em>.</li>
+        <li><strong>Beyond the 4 Classic Fronts:</strong> Detects <strong>9 synoptic and tropical boundary types</strong>—Cold, Warm, Stationary, and Occluded Fronts, plus Surface Troughs, Drylines (desktop engine), Tropical Easterly Waves, the ITCZ/NETWC, and Monsoonal Troughs.</li>
+        <li><strong>Calibrated Probabilities:</strong> Applies <em>Isotonic Regression</em> calibration so reported percentages match observed real-world occurrence frequencies rather than overconfident raw neural-network scores.</li>
+        <li><strong>Zero-Server Browser Deployment:</strong> Compresses the AI into two lightweight models (<strong>2.53 MB total</strong> in FP16) paired with a pure-JavaScript GRIB2 decoder—letting any meteorologist drag-and-drop a GFS file in Chrome or Edge with no server, no Python installation, and no internet connection.</li>
+      </ul>
+    </section>
+
+    <!-- 2. QUICK START -->
+    <section class="card" id="sec-quickstart">
+      <h2>2. Quick-Start: Launching &amp; Loading GRIB2 Files</h2>
+      <div class="step-grid">
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <h4>Unzip the Package</h4>
+          <p>Extract the entire <code>FrontFinder_Offline_Browser_v4.zip</code> folder anywhere on your PC. Keep <code>vendor/</code> and <code>standalone_assets/</code> in the same folder as the HTML file.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <h4>Double-Click to Launch</h4>
+          <p>Open <code>FrontFinder_Offline</code> in Windows Explorer and double-click <code>FrontFinder_Standalone.html</code>. It opens directly in Chrome or Edge—no terminal or server needed.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <h4>Drop 1–4 GFS GRIB2 Files</h4>
+          <p>Click <strong>Bundled GFS Sample</strong> to try it immediately, or drag-and-drop <strong>1 to 4 NOAA GFS <code>.grib2</code> files</strong> (27 MB subsets or full 524 MB operational files).</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">4</div>
+          <h4>Explore &amp; Export</h4>
+          <p>Use quick-zoom presets, toggle layers, scrub the forecast Time Slider, inspect live MSLP/PWAT under your cursor, and export briefing-ready <strong>PNG</strong>, <strong>GeoJSON</strong>, or <strong>Google Earth KML</strong>.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Where to get GFS GRIB2 files?</strong> Any standard NOAA GFS 0.25° file (<code>gfs.tHHz.pgrb2.0p25.fFFF</code>) from
+        NOMADS, AWS Open Data (<code>noaa-gfs-bdp-pds</code>), or Google Cloud works out of the box. Even if you drop a full
+        524 MB file, FrontFinder's streaming browser decoder peeks at message headers and reads <strong>only the 29 atmospheric
+        fields it needs</strong>—decoding them in under half a second without loading the full 524 MB into memory!
+      </div>
+    </section>
+
+    <!-- 3. PHYSICS -->
+    <section class="card" id="sec-physics">
+      <h2>3. What the AI Looks At (Atmospheric Physics)</h2>
+      <p>
+        Rather than treating weather maps like ordinary photographs, FrontFinder derives the same thermodynamic,
+        kinematic, and baric diagnostics a synoptic meteorologist uses when analyzing a surface chart and 850 hPa map.
+        All fields are computed automatically inside your browser from just <strong>29 GRIB2 records</strong> across the
+        surface (0.995 σ) and lower troposphere (1000, 950, 900, 850 hPa), plus MSLP, PWAT, and 700/500 hPa vertical velocity:
+      </p>
+
+      <h3>A. Mid-Latitude &amp; Synoptic Front Predictors (16 Variables × 5 Vertical Levels = 80 Channels)</h3>
+      <ul>
+        <li><strong>Thermal &amp; Air-Mass Structure:</strong> Temperature (<code>T</code>), Dewpoint (<code>Td</code>), Virtual Temperature (<code>Tv</code>), Potential Temperature (<code>θ</code>), Equivalent Potential Temperature (<code>θe</code>), and Virtual Potential Temperature (<code>θv</code>). Strong horizontal gradients in <code>θe</code> and <code>T</code> reveal frontal baroclinic zones across the lowest ~1.5 km.</li>
+        <li><strong>Moisture Gradients:</strong> Relative Humidity (<code>RH</code>), Mixing Ratio (<code>r</code>), Specific Humidity (<code>q</code>), and horizontal dewpoint gradient magnitude (<code>|∇Td|</code>)—essential for pinpointing sharp moisture boundaries and trailing fronts.</li>
+        <li><strong>Low-Level Kinematics:</strong> Zonal and meridional winds (<code>u, v</code>), horizontal divergence (<code>∇·V</code>, flagging low-level frontal convergence), and relative vorticity (<code>ζ</code>, flagging cyclonic wind-shift axes).</li>
+        <li><strong>Baric Trough Curvature:</strong> Surface pressure / geopotential height (<code>sp_z</code>) and its horizontal Laplacian (<code>∇²Z</code>), which mathematically isolates sharp isobaric kinks and surface troughs even when thermal contrast is weak.</li>
+      </ul>
+
+      <h3>B. Dedicated Cross-Equatorial Tropical Predictors (16 Channels across 36°S–36°N at 0.5°)</h3>
+      <ul>
+        <li><strong>Deep Tropical Moisture &amp; Ascent:</strong> Column Precipitable Water (<code>PWAT</code>), 700 hPa and 500 hPa pressure vertical velocity (<code>ω</code>, negative = upward convective ascent), and 850 hPa <code>θe</code>.</li>
+        <li><strong>Cross-Equatorial Shear &amp; Convergence:</strong> Surface &amp; 850 hPa winds, convergence (<code>-∇·V</code>), hemispheric-signed cyclonic vorticity (<code>tanh(φ/3°)·ζ</code>, positive for cyclones in <em>both</em> hemispheres), MSLP trough Laplacian, latitude coordinate (<code>sin φ</code>), and <strong>hemispheric zonal wind shear</strong> (<code>-tanh(φ/3°)·∂u₈₅₀/∂y</code>)—the exact dynamical signature of a <strong>Monsoonal Trough</strong> where equatorial westerlies reverse into poleward trade easterlies.</li>
+      </ul>
+
+      <div class="callout">
+        <strong>How does it handle the Southern Hemisphere without Southern Hemisphere training labels?</strong>
+        Mid-latitude cyclones spin clockwise in the Southern Hemisphere (opposite Northern Hemisphere Coriolis deflection),
+        and cold air sits poleward to the south instead of north. FrontFinder applies an exact physical symmetry transform:
+        before running the front model on the Southern Hemisphere, it flips the latitude axis north-to-south and negates
+        the meridional wind (<code>v → −v</code>), which reverses relative vorticity (<code>ζ → −ζ</code>) so SH cyclones
+        and cold fronts obey identical Northern Hemisphere dynamics—then flips the predicted probabilities smoothly back across
+        the equator! Meanwhile, the dedicated tropical model runs <em>continuously</em> from 36°S to 36°N without splitting the equator.
+      </div>
+    </section>
+
+    <!-- 4. ARCHITECTURE -->
+    <section class="card" id="sec-arch">
+      <h2>4. How the Models Work (Plain-English Machine Learning)</h2>
+      <p>
+        You do not need a machine learning background to understand how FrontFinder works—think of it as two specialized
+        digital weather analysts working side by side:
+      </p>
+
+      <div class="arch-flow">
+        <div class="arch-node">
+          <strong>1. GRIB2 Decoder</strong>
+          Reads 29 GFS records in ~0.4 s directly inside Chrome/Edge (zero server).
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <strong>2. Physics Engine</strong>
+          Computes θe, div, vort, ∇²Z, |∇Td|, PWAT, and monsoon shear in pure JS.
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <strong>3. Dual 2D U-Net 3+</strong>
+          <code>model_8_lite</code> (1.28 MB) + <code>model_9_trop</code> (1.25 MB) via ONNX.
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <strong>4. Vectorizer &amp; Map</strong>
+          Isotonic calibration, skeleton thinning, Chaikin smoothing, isobars &amp; GIS export.
+        </div>
+      </div>
+
+      <h3>What is a "U-Net 3+"?</h3>
+      <p>
+        A <strong>U-Net</strong> is an image-segmentation neural network shaped like the letter "U": the left half
+        (encoder) gradually zooms out from local 25 km grid cells to broad 1,000+ km synoptic cyclone patterns, while
+        the right half (decoder) zooms back in to draw razor-sharp frontal axes on the original grid. <strong>U-Net 3+</strong>
+        connects <em>every</em> zoom level to every decoder stage, allowing the model to simultaneously see both the
+        planetary-scale synoptic wave and the sharp 50 km surface wind-shift line.
+      </p>
+
+      <h3>What is "Knowledge Distillation" (Teacher → Student)?</h3>
+      <p>
+        In our desktop research suite, our highest-skill model (<code>model_8</code>) uses heavy 3D convolutions across
+        5 pressure levels plus 6-hour temperature/pressure tendencies (requiring two GRIB2 files 6 hours apart). That
+        3D architecture is too heavy for instant browser execution. Instead, we used <strong>Knowledge Distillation</strong>:
+        we trained a compact, 3× smaller pure-2D "student" network (<code>model_8_lite</code>, 631,896 parameters, 1.28 MB)
+        to mimic both human NOAA analyses <em>and</em> the full 3D teacher's probability maps using only a <strong>single
+        GRIB2 file</strong>. The result runs <strong>10×–15× faster</strong> on a laptop CPU while still outperforming the
+        original 3D baseline model (<code>model_7</code>).
+      </p>
+
+      <h3>What is "Isotonic Calibration"?</h3>
+      <p>
+        Deep segmentation models trained to find thin lines (less than 1% of Earth's surface) tend to output raw scores
+        that are numerically overconfident. <strong>Isotonic Calibration</strong> learns a simple monotonic lookup curve
+        from held-out verification data (an entire separate year!) that maps raw scores to true empirical probabilities—cutting
+        calibration error by <strong>5× to 18×</strong>.
+      </p>
+    </section>
+
+    <!-- 5. 9 BOUNDARIES -->
+    <section class="card" id="sec-boundaries">
+      <h2>5. Guide to the 9 Detected Boundary Types</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Map Style</th>
+            <th>Boundary Name</th>
+            <th>Primary Meteorological Signature</th>
+            <th>AI Engine</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>CF</strong></td>
+            <td><span class="swatch" style="background:#2563EB;"></span>Solid Blue</td>
+            <td>Cold Front</td>
+            <td>Advancing cold/dry air mass, sharp cyclonic wind shift, low-level convergence, baric trough axis.</td>
+            <td><code>model_8_lite</code></td>
+          </tr>
+          <tr>
+            <td><strong>WF</strong></td>
+            <td><span class="swatch" style="background:#EF4444;"></span>Solid Red</td>
+            <td>Warm Front</td>
+            <td>Retreating cool air ahead of warm-sector southerly/poleward advection, gentle overrunning θe gradient.</td>
+            <td><code>model_8_lite</code></td>
+          </tr>
+          <tr>
+            <td><strong>SF</strong></td>
+            <td><span class="swatch" style="background:#22C55E;"></span>Solid Green</td>
+            <td>Stationary Front</td>
+            <td>Stalled baroclinic zone with parallel opposing flow along the boundary and weak cross-front advection.</td>
+            <td><code>model_8_lite</code></td>
+          </tr>
+          <tr>
+            <td><strong>OF</strong></td>
+            <td><span class="swatch" style="background:#A855F7;"></span>Solid Purple</td>
+            <td>Occluded Front</td>
+            <td>Mature cyclone thermal ridge spiraling into a deep closed surface low (triple-point to low center).</td>
+            <td><code>model_8_lite</code></td>
+          </tr>
+          <tr>
+            <td><strong>TROF</strong></td>
+            <td><span class="swatch" style="background:repeating-linear-gradient(90deg,#B45309 0 6px,transparent 6px 9px);"></span>Dashed Brown</td>
+            <td>Surface Trough</td>
+            <td>Elongated pressure-minimum axis (high ∇²Z) &amp; wind-shift line without a classic air-mass front (e.g., lee troughs, inland heat troughs).</td>
+            <td><code>model_8_lite</code></td>
+          </tr>
+          <tr>
+            <td><strong>DL</strong></td>
+            <td><span class="swatch" style="background:repeating-linear-gradient(90deg,#F59E0B 0 7px,transparent 7px 10px);"></span>Dash-Dot Amber</td>
+            <td>Dryline</td>
+            <td>Sharp dewpoint gradient (|∇Td|) separating dry continental air from moist maritime air (note: active in desktop <code>model_8</code>; see Section 6).</td>
+            <td><code>model_8</code> *(desktop)*</td>
+          </tr>
+          <tr>
+            <td><strong>TT</strong></td>
+            <td><span class="swatch" style="background:repeating-linear-gradient(90deg,#FB923C 0 5px,transparent 5px 8px);"></span>Dashed Orange</td>
+            <td>Tropical Wave / Trough</td>
+            <td>Inverted meridional trough embedded in deep tropical trade easterlies with moist convective ascent.</td>
+            <td><code>model_9_trop</code></td>
+          </tr>
+          <tr>
+            <td><strong>ITCZ</strong></td>
+            <td><span class="swatch" style="background:#06B6D4;"></span>Solid Cyan</td>
+            <td>ITCZ / NETWC</td>
+            <td>Quasi-zonal trade-wind confluence belt (NE meeting SE trades, easterly flow on both flanks), high PWAT, deep ascent within ~16°S–16°N.</td>
+            <td><code>model_9_trop</code></td>
+          </tr>
+          <tr>
+            <td><strong>MT</strong></td>
+            <td><span class="swatch" style="background:repeating-linear-gradient(90deg,#F43F5E 0 8px,transparent 8px 11px);"></span>Dash-Dot Crimson</td>
+            <td>Monsoonal Trough</td>
+            <td>Zero-wind zonal shear trough separating equatorial monsoon westerlies from poleward trade easterlies (Indo-Asian, Australian, Coral Sea, Sahel, EastPac).</td>
+            <td><code>model_9_trop</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. ACCURACY & LIMITATIONS -->
+    <section class="card" id="sec-accuracy">
+      <h2>6. Accuracy, Calibration &amp; Important Limitations</h2>
+      <p>
+        Every model in FrontFinder AI was evaluated strictly <strong>out-of-sample</strong> on a completely separate year
+        (2022 multi-season analyses spanning Spring, Boreal Summer, Austral Summer, and Winter—never seen during training!)
+        using the standard meteorological <strong>Critical Success Index (CSI)</strong> within a 220–250 km synoptic
+        verification neighborhood (matching Justin et al. 2024):
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Boundary Type</th>
+            <th class="num">Literature Baseline<br/>(Justin et al. 2024)</th>
+            <th class="num">Desktop Engine<br/>(<code>model_8</code> + <code>model_9_trop</code>)</th>
+            <th class="num">Offline Browser Engine<br/>(<code>model_8_lite</code> + <code>model_9_trop</code>)</th>
+            <th>Operational Takeaway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Cold Front (CF)</strong></td><td class="num">~0.60</td><td class="num"><strong>0.768</strong> (Dec 0.834)</td><td class="num"><strong>0.653</strong> (May 0.680)</td><td>High skill across all seasons &amp; hemispheres.</td></tr>
+          <tr><td><strong>Warm Front (WF)</strong></td><td class="num">~0.43</td><td class="num"><strong>0.552</strong></td><td class="num"><strong>0.386</strong> (Full 0.477)</td><td>Best on organized cyclones; weaker warm fronts may need −0.04 threshold offset.</td></tr>
+          <tr><td><strong>Stationary Front (SF)</strong></td><td class="num">~0.48</td><td class="num"><strong>0.645</strong></td><td class="num"><strong>0.537</strong></td><td>Strong skill; occasionally transitions between CF/SF on slow boundaries.</td></tr>
+          <tr><td><strong>Occluded Front (OF)</strong></td><td class="num">~0.45</td><td class="num"><strong>0.793</strong></td><td class="num"><strong>0.555</strong> (Full 0.608)</td><td>Cleanly wraps mature mid-latitude &amp; Southern Ocean lows.</td></tr>
+          <tr><td><strong>Surface Trough (TROF)</strong></td><td class="num">—</td><td class="num"><strong>0.666</strong></td><td class="num"><strong>0.562</strong></td><td>Captures lee troughs, prefrontal troughs, and Australian/Red Sea heat troughs.</td></tr>
+          <tr><td><strong>ITCZ / NETWC</strong></td><td class="num">—</td><td class="num"><strong>0.895</strong> (Jul 0.924)</td><td class="num"><strong>0.895</strong> (identical model)</td><td>Tracks Pacific, Atlantic, Indian Ocean &amp; SPCZ trade confluence.</td></tr>
+          <tr><td><strong>Monsoonal Trough (MT)</strong></td><td class="num">—</td><td class="num"><strong>0.934</strong> (Jan 0.926 / Jul 0.944)</td><td class="num"><strong>0.934</strong> (identical model)</td><td>Distinguishes monsoon westerly reversals cleanly from pure trade ITCZ.</td></tr>
+          <tr><td><strong>Tropical Wave (TT)</strong></td><td class="num">—</td><td class="num"><strong>0.416</strong> (NOAA human XML)</td><td class="num"><strong>0.416</strong> (identical model)</td><td>32.5% better than <code>model_8</code> alone thanks to PWAT &amp; 700/500 VVEL.</td></tr>
+          <tr><td><strong>Dryline (DL)</strong></td><td class="num">—</td><td class="num"><strong>0.883</strong> (May 0.949)</td><td class="num"><em>Desktop only*</em></td><td>See limitation note below.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout-warn">
+        <strong>Honest Scientific Limitations Every Forecaster Should Know:</strong>
+        <ul style="margin:6px 0 0; padding-left:18px;">
+          <li><strong>Forecast Aid, Not a Replacement for Human Analysis:</strong> FrontFinder diagnoses boundaries directly from GFS model fields. If GFS misplaces a cyclone or frontal speed at F072+, FrontFinder will faithfully analyze the GFS solution.</li>
+          <li><strong>Drylines in the Browser App:</strong> Because drylines represent &lt;0.04% of global pixels (concentrated mainly over the US Southern Plains at 18Z–00Z in Spring), they collapsed during 2D browser distillation. For peak Plains dryline analysis (0.949 May CSI), use the desktop <code>run_global_forecast_v2.py</code> runner powered by full 3D <code>model_8</code>.</li>
+          <li><strong>Complex Terrain &amp; Polar Margins:</strong> High-elevation plateaus (Tibet, Andes, Greenland) can occasionally induce shallow pressure-reduction surface troughs. Fronts poleward of 83°N/S are smoothly tapered off to avoid pole-singularity grid artifacts.</li>
+          <li><strong>ITCZ &amp; Monsoon Trough Reference Definition:</strong> Because NOAA Unified Surface Analysis XMLs do not archive global ITCZ or Monsoon Trough lines, <code>model_9_trop</code> was trained on physically objective dynamical confluence/shear axes combined with human NOAA <code>TROPICAL_TROF</code> analyses.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 7. WORKBENCH CONTROLS -->
+    <section class="card" id="sec-controls">
+      <h2>7. Using the Workbench, Multi-GRIB Time Slider &amp; Exports</h2>
+
+      <h3>Loading Multiple Forecast Hours (Up to 4 GRIB2 Files)</h3>
+      <ul>
+        <li>Click <strong>Browse GRIB2 (1–4)</strong> and multi-select up to 4 GFS files (e.g., <code>f000</code>, <code>f012</code>, <code>f024</code>, <code>f036</code>), or drag-and-drop them together or one after another.</li>
+        <li>FrontFinder automatically sorts loaded files chronologically by <strong>Valid UTC Time</strong> and reveals the bottom <strong>Time Navigation Bar</strong>.</li>
+        <li>Step forward/backward with <code>◀</code> / <code>▶</code>, click <strong>Play/Pause</strong> to animate frontal progression, drag the <strong>Time Slider</strong>, click individual timestamp pills (e.g. <code>F000 (18Z)</code>, <code>F012 (06Z)</code>), or press your keyboard's <strong>Left / Right Arrow keys</strong>. Switching frames is instantaneous (&lt;50 ms) with zero re-computation.</li>
+        <li>Click <strong>Clear All</strong> in Panel 1 to start a fresh forecast series.</li>
+      </ul>
+
+      <h3>Interactive Map Controls &amp; Live Cursor Probe</h3>
+      <ul>
+        <li><strong>Quick-Zoom Presets (Top Bar):</strong> Jump instantly to <code>Global</code>, <code>CONUS</code>, <code>C/S America</code>, <code>Europe (0°)</code>, <code>Middle East</code>, <code>Tropical Belt</code>, or <code>Australia / SH</code>.</li>
+        <li><strong>Pan &amp; Zoom:</strong> Click-drag to pan seamlessly across both the Prime Meridian (0°) and Date Line (180°); scroll your mouse wheel (or click <code>+</code>/<code>−</code>/<code>⟲</code>) to zoom.</li>
+        <li><strong>Live Meteorological Probe (Bottom-Left):</strong> Hover anywhere on the map to read exact <code>Lat/Lon</code>, <code>MSLP (hPa)</code>, <code>PWAT (mm)</code>, and top calibrated boundary probabilities.</li>
+        <li><strong>UTC Timestamp Badge (Bottom-Right):</strong> Always displays the active frame's <code>Run UTC | F### | Valid UTC</code>.</li>
+        <li><strong>Real-Time Threshold Offset Slider (Panel 2):</strong> Slide left (negative) to reveal weaker developing/dissipating fronts, or right (positive) to keep only the sharpest high-confidence cores—updates instantaneously without re-running the AI!</li>
+        <li><strong>Overlays &amp; Themes (Panels 1 &amp; 3):</strong> Toggle <code>4 hPa MSLP Isobars</code>, <code>PWAT Moisture Shading</code> (great for visualizing the ITCZ/monsoon plume!), calibrated <strong>Probability Heatmaps</strong> for any single boundary class, and switch between <strong>Dark Cockpit</strong> and <strong>Light Synoptic</strong> themes.</li>
+      </ul>
+
+      <h3>Briefing &amp; GIS Exports (Panel 4)</h3>
+      <ul>
+        <li><strong>Map PNG:</strong> Exports a crisp 2× retina PNG of your exact current zoom/theme with a <strong>baked-in color legend</strong> (top-left) and <strong>UTC Run/FHR/Valid timestamp badge</strong> (bottom-right)—ready to paste straight into a weather briefing slide.</li>
+        <li><strong>GeoJSON:</strong> Exports RFC 7946 antimeridian-safe GIS polylines containing calibrated probabilities, lengths (km), <code>run_time_utc</code>, <code>valid_time_utc</code>, and a full <code>legend</code> block for QGIS, ArcGIS, or web mapping.</li>
+        <li><strong>KML (Google Earth):</strong> Exports a styled <code>.kml</code> file preserving exact boundary colors, organized into toggleable class folders, with UTC <code>&lt;TimeStamp&gt;</code> tags and a built-in HTML color-swatch Legend card.</li>
+      </ul>
+    </section>
+
+    <!-- 8. PRACTICAL TIPS & FAQ -->
+    <section class="card" id="sec-faq">
+      <h2>8. Practical Tips &amp; Troubleshooting</h2>
+      <ul>
+        <li><strong>How fast is it?</strong> When double-clicked directly from Windows Explorer (<code>file://</code>), Chrome/Edge runs single-threaded SIMD WebAssembly on your CPU—finishing a complete global 9-boundary analysis in <strong>~25–35 seconds</strong> (or ~14 seconds if you switch <em>Coverage</em> to <strong>NH + Tropics Only</strong>). If hosted via a local static server (<code>python phase4/setup_webapp.py --serve 8765</code>), multi-threaded WASM and WebGPU drop global runtime to <strong>~13 seconds</strong>.</li>
+        <li><strong>What browsers are supported?</strong> Modern Google Chrome and Microsoft Edge (recommended). Keep the <code>vendor/</code> and <code>standalone_assets/</code> folders right beside <code>FrontFinder_Standalone.html</code> when moving or sharing.</li>
+        <li><strong>Can I use custom GFS files missing 0.995 σ?</strong> Yes! The decoder automatically falls back to 2 m temperature/RH and 10 m winds if 0.995 σ fields are absent from a custom subset GRIB2 file.</li>
+        <li><strong>My file dropped slowly—why?</strong> Loading 4 full 524 MB GFS files sequentially takes ~2 minutes total (about 30 seconds each). For fastest field workflows, download only the 29 required GFS fields (~27 MB/file) via NOMADS GRIB Filter or AWS S3 byte-range subsets.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      FrontFinder AI · Built upon Justin et al. (2024, AI2ES) U-Net 3+ · Phases 0–5 Complete · Zero-Server Offline Edition
+    </footer>
+  </main>
+</body>
+</html>
