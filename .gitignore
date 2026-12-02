@@ -135,6 +135,7 @@ dmypy.json
 forecasts/
 forecasts_global/
 forecasts_global_v2/
+forecasts_global_v3/
 front_labels/
 front_xmls.tar.gz
 fronts_nc/
