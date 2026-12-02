@@ -1,0 +1,9 @@
+{
+  "name": "FrontFinder AI — Offline Synoptic Analyzer",
+  "short_name": "FrontFinder",
+  "description": "Zero-server client-side GRIB2 weather front, trough, dryline, ITCZ & monsoonal trough analyzer powered by WebGPU/WASM ONNX.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070d19",
+  "theme_color": "#0f172a"
+}

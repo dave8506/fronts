@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrontFinder AI — Zero-Server Offline Global Front & Tropical Analyzer</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">FF</div>
+        <div>
+          <h1>FrontFinder AI <span class="badge-phase">Offline Browser v4</span></h1>
+          <p class="subtitle">Zero-Server Client-Side GRIB2 Decoder · Pure-2D WebGPU/WASM ONNX · 9 Global Boundaries</p>
+        </div>
+      </div>
+
+      <div class="region-presets" role="group" aria-label="Map Region Presets">
+        <button class="preset-btn active" data-preset="global">Global</button>
+        <button class="preset-btn" data-preset="conus">CONUS</button>
+        <button class="preset-btn" data-preset="europe">Europe (0°)</button>
+        <button class="preset-btn" data-preset="tropical">Tropical Belt</button>
+        <button class="preset-btn" data-preset="australia">Australia / SH</button>
+      </div>
+
+      <div class="status-pills">
+        <span id="backendPill" class="pill pill-neutral">Engine: Initializing…</span>
+        <span id="offlinePill" class="pill pill-ok">100% Client-Side</span>
+      </div>
+    </header>
+
+    <!-- Main Split Layout -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <!-- Drag-and-Drop GRIB2 Input -->
+        <section class="panel">
+          <div class="panel-title">1. Load GFS GRIB2 File (Offline)</div>
+          <div id="dropZone" class="drop-zone">
+            <div class="drop-icon">📂</div>
+            <div class="drop-main">Drop any NOAA GFS <code>.grib2</code> file here</div>
+            <div class="drop-sub">Supports 27 MB subsets &amp; full 524 MB GFS (Template 5.0 / 5.2 / 5.3) — stays 100% on your device</div>
+            <input id="fileInput" type="file" accept=".grib2,.grb2,.grb,.bin" hidden />
+            <div class="drop-actions">
+              <button id="browseBtn" class="btn btn-primary" type="button">Browse GRIB2</button>
+              <button id="demoBtn" class="btn btn-accent" type="button">Run Bundled GFS Sample</button>
+            </div>
+          </div>
+
+          <div class="option-grid">
+            <label>
+              <span>Coverage</span>
+              <select id="domainSelect">
+                <option value="global" selected>Global NH + SH (90°S–90°N)</option>
+                <option value="nh">Fast NH + Tropics (36°S–90°N)</option>
+              </select>
+            </label>
+            <label>
+              <span>Inference Backend</span>
+              <select id="backendSelect">
+                <option value="auto" selected>Auto (WebGPU → WASM)</option>
+                <option value="wasm">CPU Only (WASM SIMD)</option>
+              </select>
+            </label>
+            <label>
+              <span>Tile Stride</span>
+              <select id="strideSelect">
+                <option value="96" selected>Fast (s96, 25% overlap)</option>
+                <option value="64">Smooth (s64, 50% overlap)</option>
+              </select>
+            </label>
+            <label>
+              <span>Theme</span>
+              <select id="themeSelect">
+                <option value="dark" selected>Dark Cockpit</option>
+                <option value="light">Light Synoptic Chart</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="progressWrap" class="progress-wrap hidden">
+            <div class="progress-header">
+              <span id="progressText">Ready</span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          </div>
+        </section>
+
+        <!-- 9 Boundary Layers -->
+        <section class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">2. Synoptic &amp; Tropical Boundaries</span>
+            <div class="mini-actions">
+              <button id="allOnBtn" class="link-btn" type="button">All</button>
+              <button id="allOffBtn" class="link-btn" type="button">None</button>
+            </div>
+          </div>
+          <div id="layerList" class="layer-list"></div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Detection Threshold Offset</span>
+              <span id="thrOffsetVal">0.00</span>
+            </div>
+            <input id="thrOffsetSlider" type="range" min="-0.15" max="0.20" step="0.02" value="0.00" />
+          </div>
+        </section>
+
+        <!-- Meteorological Overlays -->
+        <section class="panel">
+          <div class="panel-title">3. Meteorological Overlays</div>
+          <div class="overlay-checks">
+            <label class="chk"><input id="chkIsobars" type="checkbox" checked /> <span>4 hPa MSLP Isobars</span></label>
+            <label class="chk"><input id="chkPwat" type="checkbox" /> <span>PWAT Moisture Shading (mm)</span></label>
+            <label class="chk"><input id="chkBorders" type="checkbox" checked /> <span>Country Borders &amp; Graticule</span></label>
+          </div>
+          <label class="heatmap-row">
+            <span>Calibrated Probability Heatmap</span>
+            <select id="heatmapSelect">
+              <option value="none" selected>None (Clean Lines)</option>
+              <option value="CF">Cold Front (CF)</option>
+              <option value="WF">Warm Front (WF)</option>
+              <option value="SF">Stationary Front (SF)</option>
+              <option value="OF">Occluded Front (OF)</option>
+              <option value="TROF">Surface Trough (TROF)</option>
+              <option value="DL">Dryline (DL)</option>
+              <option value="TT">Tropical Wave (TT)</option>
+              <option value="ITCZ">ITCZ / NETWC</option>
+              <option value="MT">Monsoonal Trough (MT)</option>
+            </select>
+          </label>
+        </section>
+
+        <!-- Telemetry & Export -->
+        <section class="panel">
+          <div class="panel-title">4. Hardware Telemetry &amp; Export</div>
+          <div id="telemetryGrid" class="telemetry-grid">
+            <div class="stat"><span>Cycle / FHR</span><strong id="statCycle">—</strong></div>
+            <div class="stat"><span>GRIB2 Decode</span><strong id="statDecode">—</strong></div>
+            <div class="stat"><span>model_8_lite</span><strong id="statM8">—</strong></div>
+            <div class="stat"><span>model_9_trop</span><strong id="statM9">—</strong></div>
+            <div class="stat"><span>Total Runtime</span><strong id="statTotal">—</strong></div>
+            <div class="stat"><span>Features Found</span><strong id="statCount">—</strong></div>
+          </div>
+          <div class="export-actions">
+            <button id="exportGeoBtn" class="btn btn-secondary" type="button" disabled>Export GeoJSON</button>
+            <button id="exportPngBtn" class="btn btn-secondary" type="button" disabled>Save Map PNG</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Interactive Synoptic Canvas -->
+      <main class="map-stage">
+        <canvas id="mapCanvas"></canvas>
+
+        <!-- Floating Map Controls -->
+        <div class="map-zoom-controls">
+          <button id="zoomInBtn" title="Zoom In" type="button">+</button>
+          <button id="zoomOutBtn" title="Zoom Out" type="button">−</button>
+          <button id="resetViewBtn" title="Reset Global View" type="button">⟲</button>
+        </div>
+
+        <!-- Floating Live Cursor Meteorological Probe -->
+        <div id="cursorHud" class="cursor-hud">
+          Drag to pan · Scroll to zoom · Drop a GFS <code>.grib2</code> file or click <strong>Run Bundled GFS Sample</strong>
+        </div>
+
+        <!-- Floating Map Legend -->
+        <div id="mapLegend" class="map-legend"></div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=4c"></script>
+</body>
+</html>

@@ -142,5 +142,9 @@ grib_data/
 grib_nc/
 phase2_data/
 phase3_tropical_data/
+phase4_sample_gfs_29rec.grib2
 tf_data/
 trained_model/
+web_app/vendor/
+web_app/models/
+web_app/data/*.grib2
