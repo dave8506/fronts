@@ -477,6 +477,46 @@ async function runFullAnalysis(fileOrBuf, options = {}) {
     }
   }
 
+  // Extract compact 0.5° (361 x 720) fields for NOAA physical front orientation & H/L/C/A centers
+  const sub05 = (arr, scale = 1.0, fallback = 0.0) => {
+    const dst = new Float32Array(outN);
+    if (!arr) { dst.fill(fallback); return dst; }
+    for (let r = 0; r < outH; r++) {
+      const sr = Math.min(r * 2, nj - 1) * ni;
+      const dr = r * outW;
+      for (let c = 0; c < outW; c++) dst[dr + c] = arr[sr + c * 2] * scale;
+    }
+    return dst;
+  };
+  const mslp05 = sub05(fields["PRMSL"], 0.01, 1013.25);
+  const sp05 = sub05(fields["PRES_sfc"], 0.01, 1013.25);
+  const T850 = sub05(fields["TMP_850"], 1.0, 280.0);
+  const Tsfc = sub05(fields["TMP_sfc"], 1.0, 285.0);
+  const rh850 = sub05(fields["RH_850"], 0.01, 0.5);
+  const rhSfc = sub05(fields["RH_sfc"], 0.01, 0.5);
+  const u850 = sub05(fields["UGRD_850"], 1.0, 0.0);
+  const v850 = sub05(fields["VGRD_850"], 1.0, 0.0);
+  const usfc = sub05(fields["UGRD_sfc"], 1.0, 0.0);
+  const vsfc = sub05(fields["VGRD_sfc"], 1.0, 0.0);
+  const TdSfc = new Float32Array(outN);
+  const thetaE850 = new Float32Array(outN);
+  const wspdSfc = new Float32Array(outN);
+  for (let i = 0; i < outN; i++) {
+    const tcS = Tsfc[i] - 273.15;
+    const esS = 6.112 * Math.exp((17.67 * tcS) / (tcS + 243.5));
+    const eS = Math.max(1e-4, Math.min(1.0, Math.max(0.01, rhSfc[i])) * esS);
+    const lnr = Math.log(eS / 6.112);
+    TdSfc[i] = (243.5 * lnr) / (17.67 - lnr) + 273.15;
+
+    const tc8 = T850[i] - 273.15;
+    const es8 = 6.112 * Math.exp((17.67 * tc8) / (tc8 + 243.5));
+    const e8 = Math.max(1e-4, Math.min(1.0, Math.max(0.01, rh850[i])) * es8);
+    const r8 = (0.622 * e8) / Math.max(850.0 - e8, 10.0);
+    thetaE850[i] = T850[i] * Math.pow(1000.0 / 850.0, 0.2854) * Math.exp((2.501e6 * r8) / (1005.7 * T850[i]));
+    wspdSfc[i] = Math.hypot(usfc[i], vsfc[i]);
+  }
+  const symFields = { mslp05, sp05, T850, Tsfc, TdSfc, thetaE850, u850, v850, usfc, vsfc, wspdSfc };
+
   const totalMs = performance.now() - tTotal0;
   const telemetry = {
     backend: activeBackend,
@@ -493,7 +533,11 @@ async function runFullAnalysis(fileOrBuf, options = {}) {
   };
 
   // Transfer underlying ArrayBuffers zero-copy back to main thread!
-  const transfer = [mslp1.buffer, pwat05.buffer];
+  const transfer = [
+    mslp1.buffer, pwat05.buffer,
+    mslp05.buffer, sp05.buffer, T850.buffer, Tsfc.buffer, TdSfc.buffer,
+    thetaE850.buffer, u850.buffer, v850.buffer, usfc.buffer, vsfc.buffer, wspdSfc.buffer,
+  ];
   for (const k of ALL9) {
     transfer.push(rawMaps[k].buffer, calMaps[k].buffer);
   }
@@ -508,6 +552,7 @@ async function runFullAnalysis(fileOrBuf, options = {}) {
     calMaps,
     mslp1,
     pwat05,
+    symFields,
   }, transfer);
 }
 

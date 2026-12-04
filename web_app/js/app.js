@@ -13,8 +13,11 @@ import {
   BOUNDARY_STYLE,
   DEFAULT_THRESHOLDS,
   buildKmlFromGeoJson,
+  detectPressureCenters,
   extractIsobarSegments,
+  filterCentersForZoom,
   formatGfsTimestamps,
+  orientPolylinesPhysically,
   vectorizeAll9Boundaries,
 } from "./front_vectorizer.js";
 
@@ -33,6 +36,8 @@ const state = {
   thresholdOffset: 0.0,
   theme: "dark",
   heatmapClass: "none",
+  showNoaaSymbology: true,
+  showPressureCenters: true,
   showIsobars: true,
   showPwat: false,
   showBorders: true,
@@ -81,6 +86,8 @@ const timeTicks = document.getElementById("timeTicks");
 const frameCounter = document.getElementById("frameCounter");
 const thrOffsetSlider = document.getElementById("thrOffsetSlider");
 const thrOffsetVal = document.getElementById("thrOffsetVal");
+const chkNoaaSymbology = document.getElementById("chkNoaaSymbology");
+const chkPressureCenters = document.getElementById("chkPressureCenters");
 const chkIsobars = document.getElementById("chkIsobars");
 const chkPwat = document.getElementById("chkPwat");
 const chkBorders = document.getElementById("chkBorders");
@@ -138,6 +145,35 @@ function setBusy(busy) {
   demoBtn.disabled = busy;
 }
 
+// --- Miniature SVG Swatches for NOAA Symbology in Sidebar & Map Legend ---
+function buildNoaaSvgSwatch(code, w = 26, h = 14) {
+  const st = BOUNDARY_STYLE[code];
+  const cy = h * 0.55;
+  if (code === "CF") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy}" x2="${w - 1}" y2="${cy}" stroke="#2563EB" stroke-width="2"/><polygon points="${w * 0.5 - 3.5},${cy} ${w * 0.5},${cy - 5.2} ${w * 0.5 + 3.5},${cy}" fill="#2563EB"/></svg>`;
+  }
+  if (code === "WF") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy}" x2="${w - 1}" y2="${cy}" stroke="#EF4444" stroke-width="2"/><path d="M ${w * 0.5 - 3.6} ${cy} A 3.6 3.6 0 0 1 ${w * 0.5 + 3.6} ${cy} Z" fill="#EF4444"/></svg>`;
+  }
+  if (code === "SF") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy}" x2="${w * 0.5}" y2="${cy}" stroke="#2563EB" stroke-width="2"/><line x1="${w * 0.5}" y1="${cy}" x2="${w - 1}" y2="${cy}" stroke="#EF4444" stroke-width="2"/><polygon points="${w * 0.25 - 3},${cy} ${w * 0.25},${cy - 4.5} ${w * 0.25 + 3},${cy}" fill="#2563EB"/><path d="M ${w * 0.75 - 3.2} ${cy} A 3.2 3.2 0 0 0 ${w * 0.75 + 3.2} ${cy} Z" fill="#EF4444"/></svg>`;
+  }
+  if (code === "OF") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy}" x2="${w - 1}" y2="${cy}" stroke="#A855F7" stroke-width="2"/><polygon points="${w * 0.28 - 2.8},${cy} ${w * 0.28},${cy - 4.4} ${w * 0.28 + 2.8},${cy}" fill="#A855F7"/><path d="M ${w * 0.72 - 3.0} ${cy} A 3.0 3.0 0 0 1 ${w * 0.72 + 3.0} ${cy} Z" fill="#A855F7"/></svg>`;
+  }
+  if (code === "DL") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy}" x2="${w - 1}" y2="${cy}" stroke="#F59E0B" stroke-width="1.8"/><path d="M ${w * 0.28 - 3} ${cy} A 3 3 0 0 1 ${w * 0.28 + 3} ${cy} M ${w * 0.72 - 3} ${cy} A 3 3 0 0 1 ${w * 0.72 + 3} ${cy}" fill="none" stroke="#F59E0B" stroke-width="1.7"/></svg>`;
+  }
+  if (code === "ITCZ") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy - 2.2}" x2="${w - 1}" y2="${cy - 2.2}" stroke="#EF4444" stroke-width="1.4"/><line x1="1" y1="${cy + 2.2}" x2="${w - 1}" y2="${cy + 2.2}" stroke="#EF4444" stroke-width="1.4"/><path d="M4 ${cy + 2.2} L8 ${cy - 2.2} M10 ${cy + 2.2} L14 ${cy - 2.2} M16 ${cy + 2.2} L20 ${cy - 2.2}" stroke="#EF4444" stroke-width="1.2"/></svg>`;
+  }
+  if (code === "MT") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy - 2.2}" x2="${w - 1}" y2="${cy - 2.2}" stroke="#EF4444" stroke-width="1.5"/><line x1="1" y1="${cy + 2.2}" x2="${w - 1}" y2="${cy + 2.2}" stroke="#EF4444" stroke-width="1.5"/></svg>`;
+  }
+  const dashAttr = st.dash.length ? `stroke-dasharray="${st.dash.join(",")}"` : "";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle;flex-shrink:0"><line x1="1" y1="${cy}" x2="${w - 1}" y2="${cy}" stroke="${st.darkColor || st.color}" stroke-width="2.2" ${dashAttr}/></svg>`;
+}
+
 // --- Build UI Layer Checkboxes & Legend ---
 function initLayerUI() {
   layerList.innerHTML = "";
@@ -147,11 +183,10 @@ function initLayerUI() {
     const st = BOUNDARY_STYLE[code];
     const row = document.createElement("div");
     row.className = "layer-item";
-    const dashCss = st.dash.length ? `repeating-linear-gradient(90deg, ${st.color} 0 6px, transparent 6px 9px)` : st.color;
     row.innerHTML = `
       <label class="layer-left">
         <input type="checkbox" data-code="${code}" checked />
-        <span class="swatch" style="background:${dashCss}"></span>
+        ${buildNoaaSvgSwatch(code, 26, 14)}
         <span><strong>${code}</strong> · ${st.name}</span>
       </label>
       <span class="layer-count" id="cnt_${code}">0</span>
@@ -164,9 +199,13 @@ function initLayerUI() {
 
     const leg = document.createElement("span");
     leg.className = "leg-item";
-    leg.innerHTML = `<span class="swatch" style="width:14px;height:3px;background:${dashCss}"></span>${code}`;
+    leg.innerHTML = `${buildNoaaSvgSwatch(code, 20, 12)}<span>${code}</span>`;
     mapLegend.appendChild(leg);
   }
+  const legHL = document.createElement("span");
+  legHL.className = "leg-item";
+  legHL.innerHTML = `<strong style="color:#ef4444;margin-right:2px">L/C</strong><strong style="color:#3b82f6">H/A</strong>`;
+  mapLegend.appendChild(legHL);
 }
 
 // --- Coordinate Projection ---
@@ -208,7 +247,7 @@ function rebuildHeatmapForFrame(frame) {
   }
   const { calMaps, gridH, gridW } = frame.result;
   const arr = calMaps[state.heatmapClass];
-  const hex = BOUNDARY_STYLE[state.heatmapClass].color;
+  const hex = BOUNDARY_STYLE[state.heatmapClass].heatColor || BOUNDARY_STYLE[state.heatmapClass].color;
   const R = parseInt(hex.slice(1, 3), 16);
   const G = parseInt(hex.slice(3, 5), 16);
   const B = parseInt(hex.slice(5, 7), 16);
@@ -225,7 +264,9 @@ function vectorizeFrame(frame) {
     thrs[k] = Math.min(0.92, Math.max(0.10, DEFAULT_THRESHOLDS[k] + state.thresholdOffset));
   }
   const vec = vectorizeAll9Boundaries(rawMaps, calMaps, gridH, gridW, 90.0, 0.5, 0.5, thrs, meta);
-  frame.polylines = vec.polylines;
+  frame.polylines = frame.result.symFields
+    ? orientPolylinesPhysically(vec.polylines, frame.result.symFields, frame.pressureCenters?.lows || [])
+    : vec.polylines;
   frame.geojson = vec.geojson;
 }
 
@@ -351,6 +392,7 @@ function onAnalysisResult(msg) {
     ts,
     result: msg,
     isobars: extractIsobarSegments(msg.mslp1, 181, 360, 90, 1.0, 1.0, 4),
+    pressureCenters: msg.symFields ? detectPressureCenters(msg.symFields) : { lows: [], highs: [] },
     pwatOffscreen,
     heatOffscreen: null,
     polylines: {},
@@ -484,44 +526,290 @@ function drawSceneToContext(targetCtx, rectW, rectH, includeExportOverlays = fal
     targetCtx.restore();
   }
 
-  // 6. All 9 Synoptic & Tropical Boundaries
+  // 6. All 9 Synoptic & Tropical Boundaries (NOAA Screen-Space Symbology or Plain Lines)
+  const interpScreenPoly = (pts, cumS, sq) => {
+    const s = Math.max(0, Math.min(cumS[cumS.length - 1], sq));
+    let lo = 0, hi = cumS.length - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (cumS[m] <= s) lo = m; else hi = m;
+    }
+    const ds = cumS[hi] - cumS[lo];
+    const t = ds > 1e-6 ? (s - cumS[lo]) / ds : 0;
+    return [pts[lo][0] + t * (pts[hi][0] - pts[lo][0]), pts[lo][1] + t * (pts[hi][1] - pts[lo][1])];
+  };
+
+  const drawNoaaSubPolyline = (pts, kind, lw, isDarkTheme) => {
+    if (pts.length < 2) return;
+    const cumS = new Float64Array(pts.length);
+    for (let i = 1; i < pts.length; i++) {
+      cumS[i] = cumS[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    const totalS = cumS[pts.length - 1];
+    if (totalS < 2) return;
+
+    const haloCol = isDarkTheme ? "rgba(7, 13, 25, 0.88)" : "rgba(255, 255, 255, 0.92)";
+    const cCold = isDarkTheme ? "#3B82F6" : "#0050C8";
+    const cWarm = isDarkTheme ? "#EF4444" : "#D62728";
+    const cOccl = isDarkTheme ? "#A855F7" : "#7B2CBF";
+    const cDryl = isDarkTheme ? "#F59E0B" : "#C2620A";
+    const cTrop = isDarkTheme ? "#F43F5E" : "#D62728";
+    const sizePx = Math.min(9.5, Math.max(5.5, 5.2 + Math.sqrt(state.view.zoom) * 1.4));
+    const spacingPx = Math.min(36, Math.max(24, sizePx * 4.2));
+
+    const strokePts = (arr, col, w) => {
+      if (arr.length < 2) return;
+      targetCtx.beginPath();
+      targetCtx.moveTo(arr[0][0], arr[0][1]);
+      for (let i = 1; i < arr.length; i++) targetCtx.lineTo(arr[i][0], arr[i][1]);
+      targetCtx.strokeStyle = col;
+      targetCtx.lineWidth = w;
+      targetCtx.stroke();
+    };
+
+    // NOTE: On HTML5 Canvas (+Y DOWN), geographic LEFT (+n_L) = (+dy/L, -dx/L)!
+    const drawTri = (p0, p1, hPx, side, fillCol, haloW = 0) => {
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+      const L = Math.hypot(dx, dy);
+      if (L < 1e-4) return;
+      const nx = (dy / L) * side, ny = (-dx / L) * side;
+      const ax = 0.5 * (p0[0] + p1[0]) + nx * hPx;
+      const ay = 0.5 * (p0[1] + p1[1]) + ny * hPx;
+      targetCtx.beginPath();
+      targetCtx.moveTo(p0[0], p0[1]);
+      targetCtx.lineTo(ax, ay);
+      targetCtx.lineTo(p1[0], p1[1]);
+      targetCtx.closePath();
+      if (haloW > 0) { targetCtx.strokeStyle = haloCol; targetCtx.lineWidth = haloW; targetCtx.stroke(); }
+      targetCtx.fillStyle = fillCol;
+      targetCtx.fill();
+    };
+
+    const drawSemi = (p0, p1, hPx, side, col, closed = true, haloW = 0, strokeW = 1.8) => {
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+      const L = Math.hypot(dx, dy);
+      if (L < 1e-4) return;
+      const tx = dx / L, ty = dy / L;
+      const nx = (dy / L) * side, ny = (-dx / L) * side;
+      const mx = 0.5 * (p0[0] + p1[0]), my = 0.5 * (p0[1] + p1[1]);
+      const hb = 0.5 * L;
+      targetCtx.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const th = Math.PI * (1 - k / 10);
+        const px = mx + hb * Math.cos(th) * tx + hPx * Math.sin(th) * nx;
+        const py = my + hb * Math.cos(th) * ty + hPx * Math.sin(th) * ny;
+        if (k === 0) targetCtx.moveTo(px, py); else targetCtx.lineTo(px, py);
+      }
+      if (closed) {
+        targetCtx.closePath();
+        if (haloW > 0) { targetCtx.strokeStyle = haloCol; targetCtx.lineWidth = haloW; targetCtx.stroke(); }
+        targetCtx.fillStyle = col;
+        targetCtx.fill();
+      } else {
+        if (haloW > 0) { targetCtx.strokeStyle = haloCol; targetCtx.lineWidth = strokeW + haloW; targetCtx.stroke(); }
+        targetCtx.strokeStyle = col;
+        targetCtx.lineWidth = strokeW;
+        targetCtx.stroke();
+      }
+    };
+
+    targetCtx.save();
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+    targetCtx.setLineDash([]);
+
+    if (kind === "itcz" || kind === "mt") {
+      const gap = Math.max(3.6, sizePx * 0.65);
+      const halfG = gap * 0.5;
+      const railW = Math.max(1.2, lw * 0.72);
+      const topPts = [], botPts = [];
+      for (let i = 0; i < pts.length; i++) {
+        const pPrev = pts[Math.max(0, i - 1)], pNext = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = pNext[0] - pPrev[0], dy = pNext[1] - pPrev[1];
+        const L = Math.max(1e-4, Math.hypot(dx, dy));
+        const nx = dy / L, ny = -dx / L;
+        topPts.push([pts[i][0] + halfG * nx, pts[i][1] + halfG * ny]);
+        botPts.push([pts[i][0] - halfG * nx, pts[i][1] - halfG * ny]);
+      }
+      strokePts(pts, haloCol, gap + railW + 2.4);
+      strokePts(topPts, cTrop, railW);
+      strokePts(botPts, cTrop, railW);
+      if (kind === "itcz") {
+        const hStep = Math.max(5.5, gap * 1.45);
+        const nH = Math.max(2, Math.floor(totalS / hStep));
+        const margin = 0.5 * (totalS - (nH - 1) * hStep);
+        const hdx = 0.45 * gap;
+        targetCtx.beginPath();
+        for (let k = 0; k < nH; k++) {
+          const sc = margin + k * hStep;
+          const pA = interpScreenPoly(pts, cumS, Math.max(0, sc - hdx));
+          const pB = interpScreenPoly(pts, cumS, Math.min(totalS, sc + hdx));
+          const dx = pB[0] - pA[0], dy = pB[1] - pA[1];
+          const L = Math.hypot(dx, dy);
+          if (L < 1e-4) continue;
+          const nx = dy / L, ny = -dx / L;
+          targetCtx.moveTo(pA[0] - halfG * nx, pA[1] - halfG * ny);
+          targetCtx.lineTo(pB[0] + halfG * nx, pB[1] + halfG * ny);
+        }
+        targetCtx.strokeStyle = cTrop;
+        targetCtx.lineWidth = railW * 0.85;
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+      return;
+    }
+
+    if (kind === "stationary") {
+      strokePts(pts, haloCol, lw + 2.4);
+      const segStep = spacingPx * 0.88;
+      const nSegs = Math.max(2, Math.round(totalS / segStep));
+      const aSeg = totalS / nSegs;
+      for (let k = 0; k < nSegs; k++) {
+        const s0 = k * aSeg, s1 = (k + 1) * aSeg;
+        const isBlue = (k % 2 === 0);
+        const sub = [interpScreenPoly(pts, cumS, s0)];
+        for (let i = 0; i < pts.length; i++) if (cumS[i] > s0 && cumS[i] < s1) sub.push(pts[i]);
+        sub.push(interpScreenPoly(pts, cumS, s1));
+        strokePts(sub, isBlue ? cCold : cWarm, lw);
+        if (totalS >= 18) {
+          const sc = 0.5 * (s0 + s1), hb = 0.56 * sizePx;
+          if (sc - hb >= s0 - 1 && sc + hb <= s1 + 1) {
+            const p0 = interpScreenPoly(pts, cumS, Math.max(0, sc - hb));
+            const p1 = interpScreenPoly(pts, cumS, Math.min(totalS, sc + hb));
+            if (isBlue) drawTri(p0, p1, 1.02 * sizePx, 1.0, cCold, 2.0);
+            else drawSemi(p0, p1, 0.68 * sizePx, -1.0, cWarm, true, 2.0);
+          }
+        }
+      }
+      targetCtx.restore();
+      return;
+    }
+
+    const baseCol = kind === "cold" ? cCold : (kind === "warm" ? cWarm : (kind === "occluded" ? cOccl : cDryl));
+    strokePts(pts, haloCol, lw + 2.4);
+    strokePts(pts, baseCol, lw);
+    if (totalS >= 16) {
+      const effSp = kind === "dryline" ? spacingPx * 0.58 : spacingPx;
+      const nPips = Math.max(1, Math.floor(totalS / effSp));
+      const margin = 0.5 * (totalS - (nPips - 1) * effSp);
+      for (let k = 0; k < nPips; k++) {
+        const sc = nPips === 1 ? 0.5 * totalS : margin + k * effSp;
+        const hb = 0.58 * sizePx;
+        const p0 = interpScreenPoly(pts, cumS, Math.max(0, sc - hb));
+        const p1 = interpScreenPoly(pts, cumS, Math.min(totalS, sc + hb));
+        if (kind === "cold") drawTri(p0, p1, 1.05 * sizePx, 1.0, cCold, 2.0);
+        else if (kind === "warm") drawSemi(p0, p1, 0.68 * sizePx, 1.0, cWarm, true, 2.0);
+        else if (kind === "occluded") {
+          if (k % 2 === 0) drawTri(p0, p1, 1.02 * sizePx, 1.0, cOccl, 2.0);
+          else drawSemi(p0, p1, 0.66 * sizePx, 1.0, cOccl, true, 2.0);
+        } else if (kind === "dryline") {
+          drawSemi(p0, p1, 0.65 * sizePx, 1.0, cDryl, false, 2.0, lw * 0.9);
+        }
+      }
+    }
+    targetCtx.restore();
+  };
+
   if (frame) {
-    for (const code of ALL_BOUNDARIES) {
+    const drawOrder = ["TROF", "TT", "ITCZ", "MT", "DL", "SF", "WF", "CF", "OF"];
+    for (const code of drawOrder) {
       if (!state.visibleLayers[code]) continue;
       const lines = frame.polylines[code];
       if (!lines || lines.length === 0) continue;
       const st = BOUNDARY_STYLE[code];
       const lw = st.width * Math.min(1.35, Math.max(0.9, Math.sqrt(state.view.zoom * 0.7)));
+      const useNoaa = state.showNoaaSymbology && !!st.pip;
 
       for (const shift of [-360, 0, 360]) {
-        const trace = () => {
-          targetCtx.beginPath();
+        if (useNoaa) {
           for (const pts of lines) {
-            let prevLon = null;
+            let sub = [], prevLon = null;
             for (let i = 0; i < pts.length; i++) {
               const lon = pts[i][0] + shift;
               const lat = pts[i][1];
               const x = rectW * 0.5 + (lon - state.view.centerLon) * scale;
               const y = rectH * 0.5 - (lat - state.view.centerLat) * scale;
-              if (i === 0 || Math.abs(lon - prevLon) > 120) targetCtx.moveTo(x, y);
-              else targetCtx.lineTo(x, y);
+              if (i > 0 && Math.abs(lon - prevLon) > 120) {
+                if (sub.length >= 2) drawNoaaSubPolyline(sub, st.pip, lw, isDark);
+                sub = [[x, y]];
+              } else {
+                sub.push([x, y]);
+              }
               prevLon = lon;
             }
+            if (sub.length >= 2) drawNoaaSubPolyline(sub, st.pip, lw, isDark);
           }
-        };
-        targetCtx.save();
-        targetCtx.lineCap = "round";
-        targetCtx.lineJoin = "round";
-        targetCtx.setLineDash(st.dash);
-        targetCtx.strokeStyle = isDark ? "rgba(7, 13, 25, 0.85)" : "rgba(255, 255, 255, 0.90)";
-        targetCtx.lineWidth = lw + 2.4;
-        trace(); targetCtx.stroke();
-
-        targetCtx.strokeStyle = st.color;
-        targetCtx.lineWidth = lw;
-        trace(); targetCtx.stroke();
-        targetCtx.restore();
+        } else {
+          const trace = () => {
+            targetCtx.beginPath();
+            for (const pts of lines) {
+              let prevLon = null;
+              for (let i = 0; i < pts.length; i++) {
+                const lon = pts[i][0] + shift;
+                const lat = pts[i][1];
+                const x = rectW * 0.5 + (lon - state.view.centerLon) * scale;
+                const y = rectH * 0.5 - (lat - state.view.centerLat) * scale;
+                if (i === 0 || Math.abs(lon - prevLon) > 120) targetCtx.moveTo(x, y);
+                else targetCtx.lineTo(x, y);
+                prevLon = lon;
+              }
+            }
+          };
+          targetCtx.save();
+          targetCtx.lineCap = "round";
+          targetCtx.lineJoin = "round";
+          targetCtx.setLineDash(st.dash);
+          targetCtx.strokeStyle = isDark ? "rgba(7, 13, 25, 0.85)" : "rgba(255, 255, 255, 0.90)";
+          targetCtx.lineWidth = lw + 2.4;
+          trace(); targetCtx.stroke();
+          targetCtx.strokeStyle = isDark ? (st.darkColor || st.color) : st.color;
+          targetCtx.lineWidth = lw;
+          trace(); targetCtx.stroke();
+          targetCtx.restore();
+        }
       }
+    }
+
+    // 6b. Synoptic L/H & Tropical C/A Pressure Centers
+    if (state.showPressureCenters && frame.pressureCenters) {
+      const filt = filterCentersForZoom(frame.pressureCenters, state.view.zoom);
+      const allCenters = filt.lows.concat(filt.highs);
+      const symFont = state.view.zoom < 1.8 ? "800 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+                                            : "800 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      const numFont = state.view.zoom < 1.8 ? "700 9.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+                                            : "700 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      const yOff = state.view.zoom < 1.8 ? 11 : 14;
+      const haloStroke = isDark ? "rgba(7, 13, 25, 0.92)" : "rgba(255, 255, 255, 0.95)";
+
+      targetCtx.save();
+      targetCtx.textAlign = "center";
+      targetCtx.lineJoin = "round";
+      for (const shift of [-360, 0, 360]) {
+        for (const c of allCenters) {
+          const x = rectW * 0.5 + (c.lon180 + shift - state.view.centerLon) * scale;
+          const y = rectH * 0.5 - (c.lat - state.view.centerLat) * scale;
+          if (x < 8 || x > rectW - 8 || y < 8 || y > rectH - 8) continue;
+          const symCol = c.isLow ? (isDark ? "#F87171" : "#D91E18") : (isDark ? "#60A5FA" : "#0044CC");
+          const numCol = c.isLow ? (isDark ? "#FCA5A5" : "#991B1B") : (isDark ? "#93C5FD" : "#1E3A8A");
+          const nearBot = y > rectH - 26;
+          targetCtx.font = symFont;
+          targetCtx.textBaseline = "middle";
+          targetCtx.strokeStyle = haloStroke;
+          targetCtx.lineWidth = 4.2;
+          targetCtx.strokeText(c.kind, x, y);
+          targetCtx.fillStyle = symCol;
+          targetCtx.fillText(c.kind, x, y);
+          if (c.stampPressure) {
+            const ny = nearBot ? y - yOff : y + yOff;
+            targetCtx.font = numFont;
+            targetCtx.lineWidth = 3.0;
+            targetCtx.strokeText(String(c.pHpa), x, ny);
+            targetCtx.fillStyle = numCol;
+            targetCtx.fillText(String(c.pHpa), x, ny);
+          }
+        }
+      }
+      targetCtx.restore();
     }
   }
 
@@ -772,6 +1060,8 @@ thrOffsetSlider.addEventListener("input", () => {
   thrOffsetVal.textContent = (state.thresholdOffset >= 0 ? "+" : "") + state.thresholdOffset.toFixed(2);
   recomputeVectorsAll();
 });
+if (chkNoaaSymbology) chkNoaaSymbology.addEventListener("change", () => { state.showNoaaSymbology = chkNoaaSymbology.checked; renderMap(); });
+if (chkPressureCenters) chkPressureCenters.addEventListener("change", () => { state.showPressureCenters = chkPressureCenters.checked; renderMap(); });
 chkIsobars.addEventListener("change", () => { state.showIsobars = chkIsobars.checked; renderMap(); });
 chkPwat.addEventListener("change", () => { state.showPwat = chkPwat.checked; renderMap(); });
 chkBorders.addEventListener("change", () => { state.showBorders = chkBorders.checked; renderMap(); });

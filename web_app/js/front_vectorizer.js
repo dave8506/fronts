@@ -7,15 +7,15 @@ import { gaussianSmooth2D } from "./meteo_physics.js";
 export const ALL_BOUNDARIES = ["CF", "WF", "SF", "OF", "TROF", "DL", "TT", "ITCZ", "MT"];
 
 export const BOUNDARY_STYLE = {
-  CF:   { name: "Cold Front",           color: "#2563EB", dash: [],      width: 2.5, source: "model_8_lite" },
-  WF:   { name: "Warm Front",           color: "#EF4444", dash: [],      width: 2.5, source: "model_8_lite" },
-  SF:   { name: "Stationary Front",     color: "#22C55E", dash: [],      width: 2.4, source: "model_8_lite" },
-  OF:   { name: "Occluded Front",       color: "#A855F7", dash: [],      width: 2.5, source: "model_8_lite" },
-  TROF: { name: "Surface Trough",       color: "#B45309", dash: [7, 4],  width: 1.9, source: "model_8_lite" },
-  DL:   { name: "Dryline",              color: "#F59E0B", dash: [8, 3, 2, 3], width: 2.2, source: "model_8_lite" },
-  TT:   { name: "Tropical Wave / TT",   color: "#FB923C", dash: [6, 4],  width: 2.2, source: "model_8_lite+model_9_trop" },
-  ITCZ: { name: "ITCZ / NETWC",         color: "#06B6D4", dash: [],      width: 3.0, source: "model_9_trop" },
-  MT:   { name: "Monsoonal Trough",     color: "#F43F5E", dash: [10, 4, 2, 4], width: 3.0, source: "model_9_trop" },
+  CF:   { name: "Cold Front",           color: "#0050C8", darkColor: "#3B82F6", heatColor: "#2563EB", dash: [],      width: 2.3, pip: "cold",       source: "model_8_lite" },
+  WF:   { name: "Warm Front",           color: "#D62728", darkColor: "#EF4444", heatColor: "#EF4444", dash: [],      width: 2.3, pip: "warm",       source: "model_8_lite" },
+  SF:   { name: "Stationary Front",     color: "#0050C8", darkColor: "#3B82F6", heatColor: "#7E22CE", dash: [],      width: 2.3, pip: "stationary", source: "model_8_lite" },
+  OF:   { name: "Occluded Front",       color: "#7B2CBF", darkColor: "#A855F7", heatColor: "#A855F7", dash: [],      width: 2.3, pip: "occluded",   source: "model_8_lite" },
+  TROF: { name: "Surface Trough",       color: "#8B5A2B", darkColor: "#D97706", heatColor: "#B45309", dash: [7, 4],  width: 1.9, pip: null,         source: "model_8_lite" },
+  DL:   { name: "Dryline",              color: "#C2620A", darkColor: "#F59E0B", heatColor: "#F59E0B", dash: [],      width: 2.1, pip: "dryline",    source: "model_8_lite" },
+  TT:   { name: "Tropical Wave / TT",   color: "#F97316", darkColor: "#FB923C", heatColor: "#FB923C", dash: [6, 4],  width: 2.2, pip: null,         source: "model_8_lite+model_9_trop" },
+  ITCZ: { name: "ITCZ / NETWC",         color: "#D62728", darkColor: "#F43F5E", heatColor: "#06B6D4", dash: [],      width: 1.8, pip: "itcz",       source: "model_9_trop" },
+  MT:   { name: "Monsoonal Trough",     color: "#D62728", darkColor: "#F43F5E", heatColor: "#F43F5E", dash: [],      width: 1.8, pip: "mt",         source: "model_9_trop" },
 };
 
 export const DEFAULT_THRESHOLDS = {
@@ -579,4 +579,341 @@ export function extractIsobarSegments(mslpGrid, H, W, latStart = 90, dLat = 1.0,
     if (segs.length > 0) out.push({ level: lv, segs });
   }
   return out;
+}
+
+// =============================================================================
+// NOAA v4/v5 SYMBOLOGY PHYSICS: FRONT ORIENTATION & SYNOPTIC/TROPICAL H/L/C/A
+// =============================================================================
+function sampleGrid05Bilinear(field, H, W, lon360, lat) {
+  const latC = Math.max(-89.5, Math.min(89.5, lat));
+  const lonC = ((lon360 % 360) + 360) % 360;
+  const r = (90.0 - latC) * 2.0;
+  const c = lonC * 2.0;
+  const r0 = Math.floor(r);
+  const c0 = Math.floor(c) % W;
+  const r1 = Math.min(r0 + 1, H - 1);
+  const c1 = (c0 + 1) % W;
+  const dr = r - r0;
+  const dc = c - Math.floor(c);
+  const v00 = field[r0 * W + c0], v01 = field[r0 * W + c1];
+  const v10 = field[r1 * W + c0], v11 = field[r1 * W + c1];
+  return (1 - dr) * ((1 - dc) * v00 + dc * v01) + dr * ((1 - dc) * v10 + dc * v11);
+}
+
+function offsetLonLatKm(lon360, lat, dxKm, dyKm) {
+  const nLat = Math.max(-89.5, Math.min(89.5, lat + dyKm / 111.32));
+  const cosL = Math.max(0.15, Math.cos((lat * Math.PI) / 180));
+  const nLon = (((lon360 + dxKm / (111.32 * cosL)) % 360) + 360) % 360;
+  return [nLon, nLat];
+}
+
+/**
+ * Detect synoptic L/H, Greenland/Antarctic polar highs, and tropical C/A centers on the 0.5-deg global grid.
+ * Uses documented TC genesis research (Knaff & Zehr 2007; Dvorak 1984; Ullrich & Zarzycki 2017):
+ *   - Tropical A: never stamps pressure value
+ *   - Tropical C: stamps pressure value ONLY if oceanic/coastal (sp >= 950 hPa), MSLP <= 1004 hPa,
+ *     and (core 3-deg max sfc wind >= 15.0 m/s OR deep core MSLP <= 999 hPa).
+ */
+export function detectPressureCenters(symFields) {
+  if (!symFields || !symFields.mslp05 || !symFields.sp05) return { lows: [], highs: [] };
+  const H = 361, W = 720;
+  const mslpRaw = symFields.mslp05;
+  const spRaw = symFields.sp05;
+  const wspd = symFields.wspdSfc;
+
+  const mslpSm = gaussianSmooth2D(mslpRaw, H, W, 3.0); // 1.5° sigma on 0.5° grid
+  const mslpRead = gaussianSmooth2D(mslpRaw, H, W, 0.8);
+  const spSm = gaussianSmooth2D(spRaw, H, W, 1.3);
+
+  const ringPts = (radCells) => {
+    const offs = [];
+    for (let k = 0; k < 16; k++) {
+      const a = (k * 2 * Math.PI) / 16;
+      offs.push([Math.round(radCells * Math.sin(a)), Math.round(radCells * Math.cos(a))]);
+    }
+    return offs;
+  };
+  const r5 = ringPts(10);  // 5.0° on 0.5° grid
+  const r10 = ringPts(20); // 10.0° on 0.5° grid
+
+  const medianProm = (r, c, offs, isLow) => {
+    const vals = new Float32Array(offs.length);
+    for (let i = 0; i < offs.length; i++) {
+      const rr = Math.max(0, Math.min(H - 1, r + offs[i][0]));
+      const cc = ((c + offs[i][1]) % W + W) % W;
+      vals[i] = mslpSm[rr * W + cc];
+    }
+    vals.sort();
+    const med = 0.5 * (vals[7] + vals[8]);
+    return isLow ? (med - mslpSm[r * W + c]) : (mslpSm[r * W + c] - med);
+  };
+
+  const localMinSp = (r, c) => {
+    let mn = 2000;
+    for (let dr = -2; dr <= 2; dr++) {
+      const rr = Math.max(0, Math.min(H - 1, r + dr));
+      for (let dc = -2; dc <= 2; dc++) {
+        const cc = ((c + dc) % W + W) % W;
+        const v = spRaw[rr * W + cc];
+        if (v < mn) mn = v;
+      }
+    }
+    return mn;
+  };
+
+  const maxCoreWind = (r, c) => {
+    if (!wspd) return 0;
+    let mx = 0;
+    for (let dr = -6; dr <= 6; dr++) {
+      const rr = Math.max(0, Math.min(H - 1, r + dr));
+      for (let dc = -6; dc <= 6; dc++) {
+        const cc = ((c + dc) % W + W) % W;
+        const v = wspd[rr * W + cc];
+        if (v > mx) mx = v;
+      }
+    }
+    return mx;
+  };
+
+  const winR = 6; // 6.5° x 6.5° window on 0.5° grid
+  const lows = [], highs = [];
+
+  for (let r = 20; r <= 346; r++) { // 80°N .. -83°S
+    const lat = 90.0 - r * 0.5;
+    const ro = r * W;
+    for (let c = 0; c < W; c++) {
+      const val = mslpSm[ro + c];
+      let isMin = true, isMax = true;
+      for (let dr = -winR; dr <= winR && (isMin || isMax); dr++) {
+        const rr = r + dr;
+        if (rr < 0 || rr >= H) continue;
+        const rro = rr * W;
+        for (let dc = -winR; dc <= winR; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const cc = ((c + dc) % W + W) % W;
+          const v = mslpSm[rro + cc];
+          if (v < val) isMin = false;
+          if (v > val) isMax = false;
+          if (!isMin && !isMax) break;
+        }
+      }
+      if (!isMin && !isMax) continue;
+
+      const spVal = spSm[ro + c];
+      const spMinLoc = localMinSp(r, c);
+      const terrainStd = spVal >= 865.0 && spMinLoc >= 840.0;
+      const lon360 = c * 0.5;
+      const lon180 = lon360 > 180 ? lon360 - 360 : lon360;
+      const inTrop = Math.abs(lat) <= 23.5;
+
+      if (isMin) {
+        const isAntLo = lat < -65.0 && lat >= -82.0 && spVal >= 640.0;
+        if (!terrainStd && !isAntLo) continue;
+        let valTrue = 2000;
+        for (let dr = -1; dr <= 1; dr++) {
+          const rr = Math.max(0, Math.min(H - 1, r + dr));
+          for (let dc = -1; dc <= 1; dc++) {
+            const cc = ((c + dc) % W + W) % W;
+            if (mslpRead[rr * W + cc] < valTrue) valTrue = mslpRead[rr * W + cc];
+          }
+        }
+        const p5 = medianProm(r, c, r5, true);
+        const p10 = medianProm(r, c, r10, true);
+        if (!terrainStd) {
+          if (!(valTrue <= 985.0 && p5 >= 4.0 && p10 >= 7.0)) continue;
+        } else if (!(valTrue <= 1013.5 && (p5 >= 2.0 || p10 >= 3.5))) {
+          continue;
+        }
+        const coreWind = inTrop ? maxCoreWind(r, c) : 0;
+        const isPotTC = inTrop && spMinLoc >= 950.0 && valTrue <= 1004.0 && (coreWind >= 15.0 || valTrue <= 999.0);
+        lows.push({
+          kind: inTrop ? "C" : "L",
+          isLow: true,
+          lon360, lon180, lat,
+          pHpa: Math.round(valTrue),
+          stampPressure: !inTrop || isPotTC,
+          isAntarctic: lat < -65.0,
+          score: p5 + 0.40 * p10 + Math.max(0, 1015.0 - valTrue) * 0.20,
+        });
+      } else if (isMax) {
+        const isGrnHi = lat > 62.0 && spVal >= 680.0;
+        const isAntHi = lat < -65.0 && lat >= -83.5 && spVal >= 540.0;
+        if (!terrainStd && !isGrnHi && !isAntHi) continue;
+        let valTrue = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          const rr = Math.max(0, Math.min(H - 1, r + dr));
+          for (let dc = -1; dc <= 1; dc++) {
+            const cc = ((c + dc) % W + W) % W;
+            if (mslpRead[rr * W + cc] > valTrue) valTrue = mslpRead[rr * W + cc];
+          }
+        }
+        if (Math.abs(lat) < 14.0 && valTrue < 1020.0) continue;
+        const p5 = medianProm(r, c, r5, false);
+        const p10 = medianProm(r, c, r10, false);
+        if (!terrainStd) {
+          if (isAntHi) {
+            if (!(valTrue >= 1020.0 && p5 >= 2.2 && p10 >= 6.0)) continue;
+          } else if (!(valTrue >= 1018.0 && p5 >= 2.0 && p10 >= 5.0)) {
+            continue;
+          }
+        } else {
+          const isOcean = spMinLoc >= 980.0;
+          const ok = isOcean
+            ? (valTrue >= 1018.0 && (p5 >= 1.3 || (p5 >= 0.65 && p10 >= 1.6)))
+            : (valTrue >= 1017.0 && (p5 >= 1.8 || (p5 >= 1.2 && p10 >= 2.8)));
+          if (!ok) continue;
+        }
+        highs.push({
+          kind: inTrop ? "A" : "H",
+          isLow: false,
+          lon360, lon180, lat,
+          pHpa: Math.round(valTrue),
+          stampPressure: !inTrop,
+          isAntarctic: isAntHi,
+          score: p5 + 0.55 * p10 + Math.max(0, valTrue - 1014.0) * 0.25,
+        });
+      }
+    }
+  }
+
+  lows.sort((a, b) => b.score - a.score);
+  highs.sort((a, b) => b.score - a.score);
+  return { lows, highs };
+}
+
+/**
+ * Physically orient CF/WF/SF/OF/DL polylines so geographic LEFT-hand normal (+n_L)
+ * points in the true NOAA pip direction across both Northern and Southern Hemispheres.
+ */
+export function orientPolylinesPhysically(polylines, symFields, lowCenters) {
+  if (!symFields || !symFields.T850) return polylines;
+  const H = 361, W = 720;
+  const T850 = symFields.T850;
+  const Tsfc = symFields.Tsfc;
+  const te850 = symFields.thetaE850;
+  const Td = symFields.TdSfc;
+  const u850 = symFields.u850, v850 = symFields.v850;
+  const usfc = symFields.usfc, vsfc = symFields.vsfc;
+
+  const oriented = {};
+  for (const code of ALL_BOUNDARIES) {
+    const lines = polylines[code] || [];
+    if (!["CF", "WF", "SF", "OF", "DL"].includes(code)) {
+      oriented[code] = lines;
+      continue;
+    }
+    const out = [];
+    for (const pts of lines) {
+      if (pts.length < 2) { out.push(pts); continue; }
+      let vT8 = 0, vTs = 0, vTe8 = 0, vTd = 0, vW8 = 0, vWs = 0, vCyc = 0, totL = 0;
+      const step = Math.max(1, Math.floor(pts.length / 22));
+      for (let i = 0; i < pts.length - 1; i += step) {
+        const j = Math.min(i + step, pts.length - 1);
+        const [lon0, lat0] = pts[i], [lon1, lat1] = pts[j];
+        let dlon = ((lon1 - lon0 + 180) % 360 + 360) % 360 - 180;
+        const dlat = lat1 - lat0;
+        const mLat = 0.5 * (lat0 + lat1);
+        const mLon = ((lon0 + 0.5 * dlon) % 360 + 360) % 360;
+        const cosL = Math.max(0.15, Math.cos((mLat * Math.PI) / 180));
+        const dx = dlon * 111.32 * cosL, dy = dlat * 111.32;
+        const segL = Math.hypot(dx, dy);
+        if (segL < 1.0) continue;
+        const nlx = -dy / segL, nly = dx / segL;
+        totL += segL;
+
+        if (u850 && v850) {
+          vW8 += segL * (sampleGrid05Bilinear(u850, H, W, mLon, mLat) * nlx + sampleGrid05Bilinear(v850, H, W, mLon, mLat) * nly);
+        }
+        if (usfc && vsfc) {
+          vWs += segL * (sampleGrid05Bilinear(usfc, H, W, mLon, mLat) * nlx + sampleGrid05Bilinear(vsfc, H, W, mLon, mLat) * nly);
+        }
+
+        if (code === "CF" || code === "WF" || code === "SF") {
+          for (const [dk, wd] of [[65, 0.35], [130, 0.40], [200, 0.25]]) {
+            const [lL, aL] = offsetLonLatKm(mLon, mLat, nlx * dk, nly * dk);
+            const [lR, aR] = offsetLonLatKm(mLon, mLat, -nlx * dk, -nly * dk);
+            vT8 += segL * wd * (sampleGrid05Bilinear(T850, H, W, lL, aL) - sampleGrid05Bilinear(T850, H, W, lR, aR));
+            if (Tsfc) vTs += segL * wd * (sampleGrid05Bilinear(Tsfc, H, W, lL, aL) - sampleGrid05Bilinear(Tsfc, H, W, lR, aR));
+            if (te850) vTe8 += segL * wd * (sampleGrid05Bilinear(te850, H, W, lL, aL) - sampleGrid05Bilinear(te850, H, W, lR, aR));
+          }
+        } else if (code === "DL" && Td) {
+          for (const [dk, wd] of [[55, 0.65], [110, 0.35]]) {
+            const [lL, aL] = offsetLonLatKm(mLon, mLat, nlx * dk, nly * dk);
+            const [lR, aR] = offsetLonLatKm(mLon, mLat, -nlx * dk, -nly * dk);
+            vTd += segL * wd * (sampleGrid05Bilinear(Td, H, W, lL, aL) - sampleGrid05Bilinear(Td, H, W, lR, aR));
+          }
+        } else if (code === "OF" && lowCenters && lowCenters.length > 0) {
+          let bestD = 1600, bestL = null;
+          for (const lc of lowCenters) {
+            const d = haversineKm(mLon, mLat, lc.lon360, lc.lat);
+            if (d < bestD) { bestD = d; bestL = lc; }
+          }
+          if (bestL && bestD > 30) {
+            const rlon = ((mLon - bestL.lon360 + 180) % 360 + 360) % 360 - 180;
+            const rlat = mLat - bestL.lat;
+            const rx = rlon * 111.32 * cosL, ry = rlat * 111.32;
+            const rm = Math.hypot(rx, ry);
+            if (rm > 1) {
+              const cx = mLat >= 0 ? -ry / rm : ry / rm;
+              const cy = mLat >= 0 ? rx / rm : -rx / rm;
+              vCyc += segL * (cx * nlx + cy * nly);
+            }
+          }
+        }
+      }
+      const inv = 1 / Math.max(totL, 1);
+      const aT8 = vT8 * inv, aTs = vTs * inv, aTe8 = vTe8 * inv, aTd = vTd * inv;
+      const aW8 = vW8 * inv, aWs = vWs * inv, aCyc = vCyc * inv;
+      const clip = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+      let flip = false;
+      if (code === "CF") {
+        flip = (0.70 * clip(aT8 / 2.0, -2.5, 2.5) + 0.25 * clip(aTe8 / 5.0, -2.0, 2.0) + 0.85 * clip(aW8 / 6.0, -2.5, 2.5) + 0.30 * clip(aWs / 5.0, -2.0, 2.0)) < 0;
+      } else if (code === "WF") {
+        flip = (-0.80 * clip(aT8 / 2.0, -2.5, 2.5) - 0.25 * clip(aTe8 / 5.0, -2.0, 2.0) + 0.50 * clip(aW8 / 6.0, -2.0, 2.0)) < 0;
+      } else if (code === "SF") {
+        flip = (0.75 * aT8 + 0.25 * aTs) < 0;
+      } else if (code === "DL") {
+        flip = aTd < 0;
+      } else if (code === "OF") {
+        flip = (1.6 * aCyc + 0.15 * clip(aW8, -15, 15)) < 0;
+      }
+      out.push(flip ? pts.slice().reverse() : pts);
+    }
+    oriented[code] = out;
+  }
+  return oriented;
+}
+
+export function filterCentersForZoom(centers, zoom) {
+  if (!centers) return { lows: [], highs: [] };
+  const isGlobal = zoom < 1.8;
+  const minSame = isGlobal ? 1250 : 750;
+  const minCross = isGlobal ? 850 : 520;
+  const keepNMS = (list, existing, minS, minC, maxN) => {
+    const out = [];
+    for (const c of list) {
+      if (out.some((k) => haversineKm(c.lon360, c.lat, k.lon360, k.lat) < minS)) continue;
+      if (existing.some((k) => haversineKm(c.lon360, c.lat, k.lon360, k.lat) < minC)) continue;
+      out.push(c);
+      if (out.length >= maxN) break;
+    }
+    return out;
+  };
+  if (isGlobal) {
+    const extraL = centers.lows.filter((c) => Math.abs(c.lat) > 23.5);
+    const tropL = centers.lows.filter((c) => Math.abs(c.lat) <= 23.5);
+    const midH = centers.highs.filter((c) => Math.abs(c.lat) > 23.5 && !c.isAntarctic);
+    const tropH = centers.highs.filter((c) => Math.abs(c.lat) <= 23.5);
+    const antH = centers.highs.filter((c) => c.isAntarctic);
+    const kLE = keepNMS(extraL, [], 1250, 850, 20);
+    const kLT = keepNMS(tropL, [], 1400, 950, 4);
+    const lows = kLE.concat(kLT);
+    const kHE = keepNMS(midH, kLE, 1250, 850, 18);
+    const kHT = keepNMS(tropH, kLT, 1400, 950, 3);
+    const kHA = keepNMS(antH, [], 1800, 1000, 2);
+    return { lows, highs: kHE.concat(kHT, kHA) };
+  }
+  const lows = keepNMS(centers.lows, [], minSame, minCross, 35);
+  const highs = keepNMS(centers.highs, lows, minSame, minCross, 35);
+  return { lows, highs };
 }
