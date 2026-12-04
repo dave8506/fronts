@@ -75,13 +75,24 @@ def build_ffpk(entries_bytes: list[tuple[str, bytes]], meta: dict) -> bytes:
     return b"FFPK" + struct.pack("<I", len(header_bytes)) + header_bytes + b"".join(payload_parts)
 
 
+def _resolve_version_file(base_dir: Path, candidates: list[str]) -> Path | None:
+    for name in candidates:
+        p = base_dir / name
+        if p.is_file():
+            return p
+    return None
+
+
 def pack_domain_webp(cycle_dir: Path, domain: str, fhrs: list[int], quality: int = 88) -> bytes:
-    """Convert all forecast-hour PNGs for one domain into a single WebP FFPK pack."""
+    """Convert all forecast-hour PNGs for one domain into a single WebP FFPK pack (supports v4 and v3)."""
     for q in (quality, 80, 72):
         items: list[tuple[str, bytes]] = []
         for fhr in fhrs:
-            png_path = cycle_dir / "maps" / domain / f"{domain}_v3_F{fhr:03d}.png"
-            if not png_path.is_file():
+            png_path = _resolve_version_file(
+                cycle_dir / "maps" / domain,
+                [f"{domain}_v4_F{fhr:03d}.png", f"{domain}_v3_F{fhr:03d}.png"],
+            )
+            if png_path is None:
                 continue
             with Image.open(png_path) as im:
                 rgb = im.convert("RGB")
@@ -95,11 +106,14 @@ def pack_domain_webp(cycle_dir: Path, domain: str, fhrs: list[int], quality: int
 
 
 def pack_geojsons_gzip(cycle_dir: Path, fhrs: list[int]) -> bytes:
-    """Gzip each step's GeoJSON and pack into one FFPK bundle."""
+    """Gzip each step's GeoJSON and pack into one FFPK bundle (supports v4 and v3)."""
     items: list[tuple[str, bytes]] = []
     for fhr in fhrs:
-        gj_path = cycle_dir / "geojson" / f"fronts_global_v3_F{fhr:03d}.geojson"
-        if not gj_path.is_file():
+        gj_path = _resolve_version_file(
+            cycle_dir / "geojson",
+            [f"fronts_global_v4_F{fhr:03d}.geojson", f"fronts_global_v3_F{fhr:03d}.geojson"],
+        )
+        if gj_path is None:
             continue
         gz_bytes = gzip.compress(gj_path.read_bytes(), compresslevel=6)
         items.append((str(fhr), gz_bytes))
@@ -184,10 +198,13 @@ def main():
         total_bytes += len(pack)
         print(f"  [pack] {domain:9s}: {mb:5.2f} MB ({len(fhrs)} WebP frames) in {time.time() - tp:.1f}s", flush=True)
 
-    # 2. Upload all 7 animated GIF loops
+    # 2. Upload all 7 animated GIF loops (auto-detects v4 or v3)
     for domain in ALL_DOMAINS:
-        gif_path = cycle_dir / "loops" / f"{domain}_v3_loop.gif"
-        if not gif_path.is_file():
+        gif_path = _resolve_version_file(
+            cycle_dir / "loops",
+            [f"{domain}_v4_loop.gif", f"{domain}_v3_loop.gif"],
+        )
+        if gif_path is None:
             print(f"  [gif ] {domain:9s}: missing, skipping", flush=True)
             continue
         gif_bytes = gif_path.read_bytes()

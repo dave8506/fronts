@@ -104,6 +104,7 @@ celerybeat.pid
 # Environments
 .env
 .cloudflare_portal.env
+.gmail_smtp.env
 .venv
 env/
 venv/
@@ -137,6 +138,7 @@ forecasts/
 forecasts_global/
 forecasts_global_v2/
 forecasts_global_v3/
+forecasts_global_v4/
 front_labels/
 front_xmls.tar.gz
 fronts_nc/
